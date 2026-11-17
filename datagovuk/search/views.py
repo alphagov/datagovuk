@@ -60,6 +60,10 @@ def _build_facet_groups(facets, params):
     return facet_groups
 
 
+SORT_OPTIONS = {"best": "Most relevant", "recent": "Most recent"}
+DEFAULT_SORT = "best"
+
+
 class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
@@ -68,11 +72,13 @@ class SearchView(GETFormView, PaginationMixin):
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
         page = self._get_page()
+        sort = self._get_sort()
         directory_search = search_directory(
             query,
             filters=form.cleaned_data,
             start=(page - 1) * self.rows_per_page,
             rows=self.rows_per_page,
+            sort=sort,
         )
         total = min(directory_search.total, MAX_RESULT_WINDOW)
         redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
@@ -90,6 +96,16 @@ class SearchView(GETFormView, PaginationMixin):
             search_made=True,
             search_query=query,
             facet_groups=facet_groups,
+            sort=sort,
+            sort_options=[{"value": value, "text": text} for value, text in SORT_OPTIONS.items()],
+            # Everything in the current search except sort (which the select supplies) and page (changing the sort
+            # returns to the first page)
+            hidden_params=[
+                (key, value)
+                for key, values in self.request.GET.lists()
+                if key not in {"sort", "page"}
+                for value in values
+            ],
             selected_filters=[
                 {"key": group["key"], "label": facet["label"], "url": facet["url"]}
                 for group in facet_groups
@@ -105,6 +121,12 @@ class SearchView(GETFormView, PaginationMixin):
             ),
         )
         return self.render_to_response(context)
+
+    def _get_sort(self):
+        # Without a query every dataset matches equally, so relevance means nothing: default to most recent
+        default = DEFAULT_SORT if self.request.GET.get("query", "").strip() else "recent"
+        sort = self.request.GET.get("sort", default)
+        return sort if sort in SORT_OPTIONS else default
 
     def _get_page(self):
         try:

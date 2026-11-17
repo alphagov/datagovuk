@@ -238,6 +238,11 @@ class BooleanIncludeFacet(BooleanFilterFacet):
         return [("on", data["buckets"]["on"]["doc_count"], any(filter_values))]
 
 
+# Sorts other than "best", which is OpenSearch's default relevance order. Tie-break on slug so pages are stable
+# when datasets share an updated_at.
+DIRECTORY_SORTS = {"recent": ({"updated_at": {"order": "desc"}}, {"slug": {"order": "asc"}})}
+
+
 class DirectorySearch(FacetedSearch):
     facets = {
         "topic": MultiTermsFacet(fields=["topic_slug", "topic.keyword"], size=10000),
@@ -247,9 +252,13 @@ class DirectorySearch(FacetedSearch):
         "include_datasets_with_no_links": BooleanIncludeFacet(Q("term", resources_count=0)),
     }
 
-    def __init__(self, query=None, filters=None):
+    def __init__(self, query=None, filters=None, sort="best"):
         # Always add the include_datasets_with_no_links filter, so that they are excluded unless selected
-        super().__init__(query, filters={"include_datasets_with_no_links": False, **(filters or {})})
+        super().__init__(
+            query,
+            filters={"include_datasets_with_no_links": False, **(filters or {})},
+            sort=DIRECTORY_SORTS.get(sort, ()),
+        )
 
     def search(self):
         search = Search(using=get_opensearch_client(), index=settings.OPENSEARCH_DATASETS_INDEX)
@@ -291,9 +300,9 @@ def _get_directory_facets(response):
     }
 
 
-def search_directory(query, filters=None, start=0, rows=20):
+def search_directory(query, filters=None, start=0, rows=20, sort="best"):
     facet_filters = {name: value for name, value in (filters or {}).items() if name in DirectorySearch.facets and value}
-    response = DirectorySearch(query, filters=facet_filters)[start : start + rows].execute()
+    response = DirectorySearch(query, filters=facet_filters, sort=sort)[start : start + rows].execute()
     raw_response = response.to_dict()
     documents = [Dataset(**hit["_source"]) for hit in raw_response["hits"]["hits"]]
     return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
