@@ -58,7 +58,9 @@
     </ul>
   {% endif %}
   <div class="govuk-grid-row datagovuk-grid-row">
-    <div class="govuk-grid-column-one-third datagovuk-grid-column datagovuk-search-filters" data-subnav>
+    <section class="govuk-grid-column-one-third datagovuk-grid-column datagovuk-search-filters"
+             data-subnav
+             aria-labelledby="datagovuk-search-filters-heading">
       {# Shown and wired up by subnav.js, on mobile only. Without JavaScript the filters are always visible #}
       <button type="button"
               class="govuk-button datagovuk-button datagovuk-subnav__button datagovuk-search-filters__button"
@@ -69,7 +71,7 @@
         <a href="#datagovuk-search-results"
            class="govuk-skip-link datagovuk-skip-link datagovuk-search-filters__skip-link"
            data-module="govuk-skip-link">Skip to results</a>
-        <h2 class="govuk-visually-hidden">Filters</h2>
+        <h2 id="datagovuk-search-filters-heading" class="govuk-visually-hidden">Filters</h2>
         {% for facet_group in facet_groups %}
           <div class="datagovuk-search-facets-group" data-facet-group>
             <h3 class="govuk-body datagovuk-body-s datagovuk-search-facets-group__heading">{{ facet_group.label }}</h3>
@@ -120,9 +122,9 @@
           </div>
         {% endfor %}
       </div>
-    </div>
+    </section>
 
-    <div id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column">
+    <section id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column" aria-label="Search results">
       {% if search_made %}
         {% if collection_search.total > 0 %}
           <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
@@ -208,7 +210,7 @@
           </ul>
         {% endif %}
       {% endif %}
-    </div>
+    </section>
   </div>
 {% endblock search_main %}
 
