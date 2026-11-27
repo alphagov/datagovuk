@@ -209,6 +209,20 @@ def test_search_collections_with_padded_query_matches(opensearch_documents):
     assert _slugs(result.docs) == ["rail"]
 
 
+def test_search_collections_with_quoted_query_only_matches_exact_phrase(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="exact", title="Rail timetables"),
+            CollectionFactory(slug="reordered", title="Timetables for rail"),
+            CollectionFactory(slug="separated", title="Rail and bus timetables"),
+        ],
+    )
+
+    result = search_collections('"rail timetables"')
+
+    assert _slugs(result.docs) == ["exact"]
+
+
 @pytest.mark.parametrize("query", [None, "", " ", " \t\n "])
 def test_search_collections_with_blank_query_matches_all(query, opensearch_documents):
     opensearch_documents(
@@ -317,6 +331,34 @@ def test_search_directory_with_padded_query_matches(opensearch_documents):
     result = search_directory("  rail  ")
 
     assert _slugs(result.docs) == ["rail"]
+
+
+def test_search_directory_with_quoted_query_only_matches_exact_phrase_in_title(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="exact", title="Rail timetables", description="Train times"),
+            DatasetFactory(slug="reordered", title="Timetables for rail", description="Train times"),
+            DatasetFactory(slug="separated", title="Rail and bus timetables", description="Train times"),
+        ],
+    )
+
+    result = search_directory('"rail timetables"')
+
+    assert _slugs(result.docs) == ["exact"]
+
+
+def test_search_directory_with_quoted_query_only_matches_exact_phrase_in_description(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="exact", title="Bus routes", description="Includes rail replacement services"),
+            DatasetFactory(slug="reordered", title="Bus routes", description="Replacement for rail services"),
+            DatasetFactory(slug="separated", title="Bus routes", description="Rail and bus replacement services"),
+        ],
+    )
+
+    result = search_directory('"rail replacement"')
+
+    assert _slugs(result.docs) == ["exact"]
 
 
 @pytest.mark.parametrize("query", [None, "", " ", " \t\n "])

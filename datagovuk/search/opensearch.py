@@ -154,13 +154,12 @@ def search_collections(query):
     client = get_opensearch_client()
     if query and query.strip():
         search_clause = {
-            "multi_match": {
+            "simple_query_string": {
                 "query": query,
                 "fields": [
                     "title^3",  # High relevance for exact/standard title matches
                     "title.english^2",  # Medium relevance for stemmed English title matches
                 ],
-                "type": "best_fields",
             },
         }
     else:
@@ -277,15 +276,12 @@ class DirectorySearch(FacetedSearch):
     def query(self, search, query):
         if query and query.strip():
             return search.query(
-                "multi_match",
+                "simple_query_string",
                 query=query,
                 fields=[
-                    "title^3",  # High relevance for exact/standard title matches
-                    "title.english^2",  # Medium relevance for stemmed English title matches
-                    "description",
+                    "title^2",
                     "description.english",
                 ],
-                type="best_fields",
             )
         return search
 
