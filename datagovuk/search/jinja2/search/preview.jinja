@@ -1,0 +1,48 @@
+{% extends "search/base.jinja" %}
+
+{% set page_title = datafile.name %}
+{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+
+{% block search_main %}
+  <div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+
+      <a href="{{ back_link }}" class="govuk-back-link govuk-link datagovuk-link govuk-!-margin-bottom-4">Back to dataset</a>
+
+      <span class="govuk-caption-l">{{ dataset.title }}</span>
+      <h1 class="datagovuk-heading-xl govuk-heading-xl govuk-!-margin-bottom-8">{{ datafile.name }}</h1>
+
+      {% if preview_exists %}
+        <p class="govuk-body datagovuk-body govuk-!-margin-bottom-8">
+          You're previewing the first {{ preview_rows }} rows of this file.
+        </p>
+
+        {% set download_button_html %}
+          <span class="datagovuk-button__content">
+            Download CSV
+            <img class="datagovuk-button__icon" src="{{ static('images/download.svg') }}" alt="" />
+            <img class="datagovuk-button__icon--focus" src="{{ static('images/download-black.svg') }}" alt="" />
+          </span>
+        {% endset %}
+        {{ govukButton({
+                "html": download_button_html,
+                "href": datafile.url,
+                "classes": "datagovuk-button govuk-!-margin-bottom-8",
+                }) }}
+      {% else %}
+        <p class="govuk-body datagovuk-body govuk-!-margin-bottom-8">
+          Currently there is no preview available for "{{ datafile.name }}"
+        </p>
+      {% endif %}
+    </div>
+
+    {% if preview_exists %}
+      <div class="govuk-grid-column-full govuk-!-margin-bottom-8 datagovuk-preview">
+        {% with table_header_classes="datagovuk-preview-table__header" %}
+          {% include "includes/table.jinja" %}
+        {% endwith %}
+      </div>
+    {% endif %}
+
+  </div>
+{% endblock search_main %}

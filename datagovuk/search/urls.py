@@ -15,4 +15,9 @@ urlpatterns = [
         views.DatasetView.as_view(),
         name="dataset",
     ),
+    path(
+        "dataset/<slug:slug>/datafile/<uuid:datafile_uuid>/preview",
+        views.PreviewView.as_view(),
+        name="preview",
+    ),
 ]
