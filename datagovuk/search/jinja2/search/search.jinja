@@ -146,6 +146,9 @@
               </li>
             {% endfor %}
           </ul>
+          {% with dataset=true %}
+            {% include "includes/feedback.jinja" %}
+          {% endwith %}
         {% else %}
           <p class="govuk-body datagovuk-body">0 results found</p>
           <p class="govuk-body datagovuk-body">Improve your search results by:</p>
