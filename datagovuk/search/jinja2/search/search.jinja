@@ -1,6 +1,7 @@
 {% extends "search/base.jinja" %}
 
-{% set page_title = "Search" %}
+{% set search_term = (search_query or "") | trim %}
+{% set page_title = search_term ~ " - Search" if search_term else "Search" %}
 {# How many facets each group shows before the rest go behind "Show more" #}
 {% set visible_facet_count = 4 %}
 
