@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
@@ -383,3 +384,66 @@ class TestDatasetView:
         assert doc.datafiles[0].is_csv is True
         assert len(doc.docs) == 1
         assert doc.docs[0].name == "My Doc"
+
+
+class TestPreviewView:
+    @pytest.fixture
+    def mock_fetch_csv(self):
+        with patch("datagovuk.search.views.fetch_csv") as mock:
+            mock.return_value = [["name", "value"], ["a", "1"], ["b", "2"], ["c", "3"], ["d", "4"], ["e", "5"]]
+            yield mock
+
+    @staticmethod
+    def preview_url(slug, datafile_uuid):
+        return reverse("search:preview", kwargs={"slug": slug, "datafile_uuid": datafile_uuid})
+
+    def test_get_csv_datafile_previews_first_four_rows(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory(name="My CSV", url="https://example.com/my.csv")
+        opensearch_documents([DatasetFactory(slug="wanted", title="Wanted dataset", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.template_name == ["search/preview.jinja"]
+        mock_fetch_csv.assert_called_once_with("https://example.com/my.csv")
+        context = response.context_data
+        assert context["dataset"].title == "Wanted dataset"
+        assert context["datafile"].name == "My CSV"
+        assert context["back_link"] == reverse("search:dataset", kwargs={"slug": "wanted"})
+        assert context["preview_exists"] is True
+        assert context["preview_rows"] == 4  # noqa: PLR2004
+        assert [heading["text"] for heading in context["table_headings"]] == ["name", "value"]
+
+    def test_get_csv_datafile_without_content_has_no_preview(self, client, opensearch_documents, mock_fetch_csv):
+        mock_fetch_csv.return_value = []
+        resource = ResourceFactory()
+        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["preview_exists"] is False
+
+    def test_get_unknown_dataset_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory()
+        opensearch_documents([DatasetFactory(slug="other", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_get_unknown_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        opensearch_documents([DatasetFactory(slug="wanted")])
+
+        response = client.get(self.preview_url("wanted", "00000000-0000-0000-0000-000000000000"))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_get_non_csv_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory(format="PDF")
+        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+        mock_fetch_csv.assert_not_called()
