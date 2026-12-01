@@ -285,10 +285,8 @@ class TestSearchView:
     @pytest.mark.parametrize(
         ("field", "value"),
         [
-            ("topic", "Transport"),
             ("topic", "not-a-topic"),
             ("format", "NOT-A-FORMAT"),
-            ("publisher", "not a slug!"),
         ],
     )
     def test_get_with_invalid_filter_is_invalid(self, client, search_url, field, value):
@@ -300,6 +298,137 @@ class TestSearchView:
         assert "search_made" not in response.context_data
         assert "search_query" not in response.context_data
         assert "directory_search" not in response.context_data
+
+    def test_get_with_legacy_query_searches_directory_and_collections(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="rail-data"),
+                DatasetFactory(slug="bus-data"),
+                CollectionFactory(slug="rail-collection", collection="transport"),
+            ],
+        )
+
+        response = client.get(search_url, {"q": "rail"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["search_query"] == "rail"
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["rail-data"]
+        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["rail-collection"]
+
+    def test_get_with_query_and_legacy_query_uses_query(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="rail-data"), DatasetFactory(slug="bus-data")])
+
+        response = client.get(search_url, {"query": "rail", "q": "bus"})
+
+        assert response.context_data["search_query"] == "rail"
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["rail-data"]
+
+    @pytest.mark.parametrize(
+        ("legacy_param", "value"),
+        [
+            ("filters[publisher]", "wanted-publisher"),
+            ("filters[topic]", "transport"),
+            ("filters[format]", "CSV"),
+            ("filters[licence_code]", "uk-ogl"),
+        ],
+    )
+    def test_get_with_legacy_filter_filters_directory_results(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+        legacy_param,
+        value,
+    ):
+        opensearch_documents(
+            [
+                DatasetFactory(
+                    slug="wanted",
+                    organisations=[OrganisationFactory(slug="wanted-publisher")],
+                    topic_slug="transport",
+                    resources=[ResourceFactory(format="CSV")],
+                    licence={"slug": "uk-ogl", "title": "Open Government Licence"},
+                ),
+                DatasetFactory(
+                    slug="other",
+                    organisations=[OrganisationFactory(slug="other-publisher")],
+                    topic_slug="health",
+                    resources=[ResourceFactory(format="PDF")],
+                    licence={"slug": "cc-by", "title": "Creative Commons"},
+                ),
+            ],
+        )
+
+        response = client.get(search_url, {legacy_param: value})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
+
+    def test_get_with_filter_and_legacy_filter_uses_filter(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="transport", topic_slug="transport"),
+                DatasetFactory(slug="health", topic_slug="health"),
+            ],
+        )
+
+        response = client.get(search_url, {"topic": "transport", "filters[topic]": "health"})
+
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["transport"]
+
+    @pytest.mark.parametrize(
+        ("params", "expected_slugs"),
+        [
+            ({"publisher": "Wanted Publisher"}, ["wanted"]),
+            ({"topic": "Towns and cities"}, ["wanted"]),
+            ({"format": "CSV"}, ["wanted"]),
+            ({"filters[publisher]": "Wanted Publisher"}, ["wanted"]),
+        ],
+    )
+    def test_get_with_directory_filter_values_filters_directory_results(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+        params,
+        expected_slugs,
+    ):
+        opensearch_documents(
+            [
+                DatasetFactory(
+                    slug="wanted",
+                    organisations=[OrganisationFactory(slug="wanted-publisher", name="Wanted Publisher")],
+                    topic_slug="towns-and-cities",
+                    resources=[ResourceFactory(format="CSV")],
+                ),
+                DatasetFactory(
+                    slug="other",
+                    organisations=[OrganisationFactory(slug="other-publisher", name="Other Publisher")],
+                    topic_slug="health",
+                    resources=[ResourceFactory(format="PDF")],
+                ),
+            ],
+        )
+
+        response = client.get(search_url, params)
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == expected_slugs
+
+    def test_get_with_directory_filter_values_links_selected_filters_by_slug(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        publisher = OrganisationFactory(slug="ordnance-survey", name="Ordnance Survey")
+        opensearch_documents([DatasetFactory(title="Rail data", organisations=[publisher])])
+
+        response = client.get(search_url, {"query": "rail", "publisher": "Ordnance Survey"})
+
+        assert response.context_data["selected_filters"] == [
+            {"key": "publisher", "label": "Ordnance Survey", "url": "?query=rail"},
+        ]
 
 
 class TestDatasetView:

@@ -2,6 +2,7 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.generic import TemplateView
 
 from datagovuk.core.utils import build_table_data
@@ -64,6 +65,49 @@ class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
+
+    def _translate_legacy_params(self, request):
+        """
+        Translate GET params from prior to Rails-based find.
+        """
+        legacy_params = {
+            "q": "query",
+            "filters[publisher]": "publisher",
+            "filters[topic]": "topic",
+            "filters[format]": "format",
+            "filters[licence_code]": "open_government_licence_only",
+        }
+        get_params = request.GET.copy()
+        for legacy_param, new_param in legacy_params.items():
+            is_new_param_set = get_params.get(new_param)
+            if is_new_param_set:
+                continue
+            is_legacy_param_set = get_params.get(legacy_param)
+            if is_legacy_param_set:
+                get_params[new_param] = get_params[legacy_param]
+        request.GET = get_params
+
+    def _translate_directory_params(self, request):
+        """
+        Translate GET params from directory app (solr-based search).
+        """
+        params_to_slugify = [
+            "publisher",
+            "topic",
+            "format",
+        ]
+        get_params = request.GET.copy()
+        for param in params_to_slugify:
+            is_param_set = get_params.get(param)
+            if not is_param_set:
+                continue
+            get_params[param] = slugify(get_params[param])
+        request.GET = get_params
+
+    def get(self, request, *args, **kwargs):
+        self._translate_legacy_params(request)
+        self._translate_directory_params(request)
+        return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
