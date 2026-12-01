@@ -168,7 +168,7 @@ def search_collections(query, filters=None):
 
     # Filters don't affect scoring, and are ANDed together
     if filters.get("publisher"):
-        search = search.filter("term", **{"organisations.slug": filters["publisher"]})
+        search = search.filter("term", organisations__slug=filters["publisher"])
     if filters.get("format"):
         search = search.filter("term", formats=filters["format"])
     if filters.get("topic"):
