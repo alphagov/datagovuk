@@ -154,43 +154,25 @@ def search_collections(query, filters=None):
     if not filters:
         filters = {}
 
-    client = get_opensearch_client()
+    search = Search(using=get_opensearch_client(), index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
     if query and query.strip():
-        search_clause = {
-            "simple_query_string": {
-                "query": query,
-                "fields": [
-                    "title^3",  # High relevance for exact/standard title matches
-                    "title.english^2",  # Medium relevance for stemmed English title matches
-                ],
-            },
-        }
-    else:
-        search_clause = {"match_all": {}}
+        search = search.query(
+            "simple_query_string",
+            query=query,
+            fields=[
+                "title^3",  # High relevance for exact/standard title matches
+                "title.english^2",  # Medium relevance for stemmed English title matches
+            ],
+        )
 
-    query = {
-        "must": [search_clause],
-    }
-
-    filter_clauses = []
     if filters.get("publisher"):
-        filter_clauses.append({"term": {"organisations.slug": filters["publisher"]}})
+        search = search.filter("term", organisations__slug=filters["publisher"])
     if filters.get("format"):
-        filter_clauses.append({"term": {"formats": filters["format"]}})
+        search = search.filter("term", formats=filters["format"])
     if filters.get("topic"):
-        filter_clauses.append({"term": {"topic_slug": filters["topic"]}})
-    if filter_clauses:
-        query["filter"] = filter_clauses
+        search = search.filter("term", topic_slug=filters["topic"])
 
-    response = client.search(
-        index=settings.OPENSEARCH_COLLECTIONS_INDEX,
-        body={
-            "query": {
-                "bool": query,
-            },
-            "size": 2,
-        },
-    )
+    response = search.execute().to_dict()
     documents = [Collection(**hit["_source"]) for hit in response["hits"]["hits"]]
     return SearchResult(response=response, docs=documents)
 
