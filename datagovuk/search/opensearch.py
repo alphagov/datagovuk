@@ -150,14 +150,6 @@ def get_opensearch_client():
     )
 
 
-# Maps search form filter names to the collection index fields they match exactly
-COLLECTION_FILTER_FIELDS = {
-    "publisher": "organisations.slug",
-    "format": "formats",
-    "topic": "topic_slug",
-}
-
-
 def search_collections(query, filters=None):
     filters = filters or {}
 
@@ -175,9 +167,12 @@ def search_collections(query, filters=None):
         )
 
     # Filters don't affect scoring, and are ANDed together
-    for name, field in COLLECTION_FILTER_FIELDS.items():
-        if filters.get(name):
-            search = search.filter("term", **{field: filters[name]})
+    if filters.get("publisher"):
+        search = search.filter("term", **{"organisations.slug": filters["publisher"]})
+    if filters.get("format"):
+        search = search.filter("term", formats=filters["format"])
+    if filters.get("topic"):
+        search = search.filter("term", topic_slug=filters["topic"])
 
     response = search.execute().to_dict()
     documents = [Collection(**hit["_source"]) for hit in response["hits"]["hits"]]
