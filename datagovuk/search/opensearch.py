@@ -150,48 +150,36 @@ def get_opensearch_client():
     )
 
 
+# Maps search form filter names to the collection index fields they match exactly
+COLLECTION_FILTER_FIELDS = {
+    "publisher": "organisations.slug",
+    "format": "formats",
+    "topic": "topic_slug",
+}
+
+
 def search_collections(query, filters=None):
-    if not filters:
-        filters = {}
+    filters = filters or {}
 
-    client = get_opensearch_client()
+    search = Search(using=get_opensearch_client(), index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+
     if query and query.strip():
-        search_clause = {
-            "multi_match": {
-                "query": query,
-                "fields": [
-                    "title^3",  # High relevance for exact/standard title matches
-                    "title.english^2",  # Medium relevance for stemmed English title matches
-                ],
-                "type": "best_fields",
-            },
-        }
-    else:
-        search_clause = {"match_all": {}}
+        search = search.query(
+            "multi_match",
+            query=query,
+            fields=[
+                "title^3",  # High relevance for exact/standard title matches
+                "title.english^2",  # Medium relevance for stemmed English title matches
+            ],
+            type="best_fields",
+        )
 
-    query = {
-        "must": [search_clause],
-    }
+    # Filters don't affect scoring, and are ANDed together
+    for name, field in COLLECTION_FILTER_FIELDS.items():
+        if filters.get(name):
+            search = search.filter("term", **{field: filters[name]})
 
-    filter_clauses = []
-    if filters.get("publisher"):
-        filter_clauses.append({"term": {"organisations.slug": filters["publisher"]}})
-    if filters.get("format"):
-        filter_clauses.append({"term": {"formats": filters["format"]}})
-    if filters.get("topic"):
-        filter_clauses.append({"term": {"topic_slug": filters["topic"]}})
-    if filter_clauses:
-        query["filter"] = filter_clauses
-
-    response = client.search(
-        index=settings.OPENSEARCH_COLLECTIONS_INDEX,
-        body={
-            "query": {
-                "bool": query,
-            },
-            "size": 2,
-        },
-    )
+    response = search.execute().to_dict()
     documents = [Collection(**hit["_source"]) for hit in response["hits"]["hits"]]
     return SearchResult(response=response, docs=documents)
 
