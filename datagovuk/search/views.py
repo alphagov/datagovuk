@@ -100,7 +100,7 @@ class SearchView(GETFormView, PaginationMixin):
             sort_options=[{"value": value, "text": text} for value, text in SORT_OPTIONS.items()],
             # Everything in the current search except sort (which the select supplies) and page (changing the sort
             # returns to the first page)
-            hidden_params=[
+            sort_form_params=[
                 (key, value)
                 for key, values in self.request.GET.lists()
                 if key not in {"sort", "page"}

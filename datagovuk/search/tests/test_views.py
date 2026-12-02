@@ -145,7 +145,7 @@ class TestSearchView:
         assert response.context_data["sort"] == "recent"
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["newest", "middle", "oldest"]
 
-    def test_get_hidden_params_keep_query_and_filters_but_not_sort_or_page(
+    def test_get_sort_form_params_keep_query_and_filters_but_not_sort_or_page(
         self,
         client,
         search_url,
@@ -158,7 +158,7 @@ class TestSearchView:
             {"query": "rail", "publisher": "ordnance-survey", "sort": "recent", "page": 1},
         )
 
-        assert response.context_data["hidden_params"] == [("query", "rail"), ("publisher", "ordnance-survey")]
+        assert response.context_data["sort_form_params"] == [("query", "rail"), ("publisher", "ordnance-survey")]
 
     def test_get_without_selected_facets_has_no_selected_filters(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory()])
