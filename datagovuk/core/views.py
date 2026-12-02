@@ -26,19 +26,22 @@ class RenderedMarkdownView(TemplateView):
 
 
 class GETFormView(FormView):
+    force_form_bound = False
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
-        if self.request.GET:
+        if self.request.GET or self.force_form_bound:
             kwargs["data"] = self.request.GET
         return kwargs
 
     def get(self, request, *args, **kwargs):
-        if request.GET:
-            form = self.get_form()
-            if form.is_valid():
-                return self.form_valid(form)
+        if not request.GET and not self.force_form_bound:
+            return super().get(request, *args, **kwargs)
+
+        form = self.get_form()
+        if not form.is_valid():
             return self.form_invalid(form)
-        return super().get(request, *args, **kwargs)
+        return self.form_valid(form)
 
 
 class PaginationMixin:

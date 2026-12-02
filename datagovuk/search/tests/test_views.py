@@ -338,15 +338,15 @@ class TestSearchView:
             ("publisher", "not a slug!"),
         ],
     )
-    def test_get_with_invalid_filter_is_invalid(self, client, search_url, field, value):
+    def test_get_with_invalid_filter_searches_without_it(self, client, search_url, opensearch_documents, field, value):
+        opensearch_documents([DatasetFactory(slug="anything")])
+
         response = client.get(search_url, {field: value})
 
         assert response.status_code == HTTPStatus.OK
-        assert response.template_name == ["search/search.jinja"]
-        assert field in response.context_data["form"].errors
-        assert "search_made" not in response.context_data
-        assert "search_query" not in response.context_data
-        assert "directory_search" not in response.context_data
+        assert "query_errors" not in response.context_data
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["anything"]
+        assert response.context_data["selected_filters"] == []
 
 
 class TestDatasetView:
