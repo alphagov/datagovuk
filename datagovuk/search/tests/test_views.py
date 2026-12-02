@@ -147,10 +147,22 @@ class TestSearchView:
 
         assert response.status_code == HTTPStatus.OK
         assert response.template_name == ["search/search.jinja"]
-        assert response.context_data["form"].errors["query"] == ["Search must be 256 characters or fewer"]
+        assert response.context_data["query_errors"] == [
+            {
+                "text": "Search must be 256 characters or fewer. Your search was 257 characters.",
+                "href": "#datagovuk-header-search",
+            },
+        ]
         assert "search_made" not in response.context_data
         assert "search_query" not in response.context_data
         assert "directory_search" not in response.context_data
+
+    def test_get_with_null_character_in_query_shows_its_error(self, client, search_url):
+        response = client.get(search_url, {"query": "a\x00b"})
+
+        assert [error["text"] for error in response.context_data["query_errors"]] == [
+            "Null characters are not allowed.",
+        ]
 
     def test_result_with_multiple_organisations_shows_first(self, client, search_url, opensearch_documents):
         organisations = [OrganisationFactory(name="First publisher"), OrganisationFactory(name="Second publisher")]

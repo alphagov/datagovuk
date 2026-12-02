@@ -1,8 +1,7 @@
 {% extends "search/base.jinja" %}
 
 {% set search_term = (search_query or "") | trim %}
-{% set query_error = form.errors.query %}
-{% set page_title = ("Error: " if query_error else "") ~ (search_term ~ " - Search" if search_term else "Search") %}
+{% set page_title = ("Error: " if query_errors else "") ~ (search_term ~ " - Search" if search_term else "Search") %}
 {# How many facets each group shows before the rest go behind "Show more" #}
 {% set visible_facet_count = 4 %}
 
@@ -37,11 +36,10 @@
 {%- endmacro %}
 
 {% block search_main %}
-  {% if query_error %}
+  {% if query_errors %}
     {{ govukErrorSummary({
         "titleText": "There is a problem",
-        "descriptionText": "Try using fewer or more specific words.",
-        "errorList": [{"text": query_error[0], "href": "#datagovuk-header-search"}],
+        "errorList": query_errors,
         "classes": "datagovuk-error-summary"
         }) }}
   {% endif %}
