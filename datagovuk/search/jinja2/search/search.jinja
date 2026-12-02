@@ -139,7 +139,7 @@
               {% endif %}
             </div>
             {# The current search is resubmitted with the new sort. Page is left out, so it returns to page 1 #}
-            {% for key, value in hidden_params %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
+            {% for key, value in sort_form_params %}<input type="hidden" name="{{ key }}" value="{{ value }}" />{% endfor %}
             {{ govukSelect({
                         "label": {"text": "Sort by"},
                         "name": "sort",
