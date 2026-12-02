@@ -2,10 +2,10 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 from django.urls import reverse
-from django.views.generic import TemplateView
+from django.views.generic import FormView, TemplateView
 
 from datagovuk.core.utils import build_table_data
-from datagovuk.core.views import GETFormView, PaginationMixin
+from datagovuk.core.views import PaginationMixin
 
 from .forms import SearchForm
 from .opensearch import (
@@ -64,10 +64,18 @@ SORT_OPTIONS = {"best": "Most relevant", "recent": "Most recent"}
 DEFAULT_SORT = "best"
 
 
-class SearchView(GETFormView, PaginationMixin):
+class SearchView(FormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
+
+    def get_form_kwargs(self):
+        # Always bound, so a request without parameters searches for everything, like ?query=
+        return {**super().get_form_kwargs(), "data": self.request.GET}
+
+    def get(self, request, *args, **kwargs):
+        form = self.get_form()
+        return self.form_valid(form) if form.is_valid() else self.form_invalid(form)
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")

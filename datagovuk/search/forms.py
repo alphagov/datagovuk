@@ -13,7 +13,12 @@ class UppercaseChoiceField(forms.ChoiceField):
 
 
 class SearchForm(forms.Form):
-    query = forms.CharField(label="Search directory", max_length=256, required=False)
+    query = forms.CharField(
+        label="Search directory",
+        max_length=256,
+        required=False,
+        error_messages={"max_length": "Search must be %(limit_value)d characters or fewer"},
+    )
     publisher = forms.SlugField(label="Publisher", required=False)  # TODO: Make in to choicefield
     topic = forms.ChoiceField(label="Topic", choices=TopicChoices, required=False)
     format = UppercaseChoiceField(label="Format", choices=FormatChoices, required=False)
