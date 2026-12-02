@@ -55,6 +55,9 @@
               aria-controls="datagovuk-search-filters-panel"
               aria-expanded="true">Filters</button>
       <div id="datagovuk-search-filters-panel" class="datagovuk-search-filters__panel" data-subnav-panel>
+        <a href="#datagovuk-search-results"
+           class="govuk-skip-link datagovuk-skip-link datagovuk-search-filters__skip-link"
+           data-module="govuk-skip-link">Skip to results</a>
         <h2 class="govuk-visually-hidden">Filters</h2>
         {% for facet_group in facet_groups %}
           <div class="datagovuk-search-facets-group" data-facet-group>
@@ -108,7 +111,7 @@
       </div>
     </div>
 
-    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
+    <div id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column">
       {% if search_made %}
         {% if collection_search.total > 0 %}
           <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
