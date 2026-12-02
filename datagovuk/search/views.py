@@ -2,9 +2,10 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 from django.urls import reverse
-from django.views.generic import FormView, TemplateView
+from django.views.generic import TemplateView
 
 from datagovuk.core.utils import build_table_data
+from datagovuk.core.views import GETFormView
 
 from .forms import SearchForm
 from .opensearch import get_directory_document_by_slug, search_collections, search_directory
@@ -51,22 +52,22 @@ def _build_facet_groups(facets, params):
     return facet_groups
 
 
-class SearchView(FormView):
+class SearchView(GETFormView):
     template_name = "search/search.jinja"
     form_class = SearchForm
+    # A request without parameters searches for everything, like ?query=
+    force_form_bound = True
 
-    def get_form_kwargs(self):
-        # Always bound, so a request without parameters searches for everything, like ?query=
-        return {**super().get_form_kwargs(), "data": self.request.GET}
-
-    def get(self, request, *args, **kwargs):
-        form = self.get_form()
-        return self.form_valid(form) if form.is_valid() else self.form_invalid(form)
+    def form_invalid(self, form):
+        if "query" not in form.errors:
+            return self.form_valid(form)
+        return super().form_invalid(form)
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
         directory_search = search_directory(query, filters=form.cleaned_data)
-        facet_groups = _build_facet_groups(directory_search.facets, self.request.GET.dict())
+        params = {name: value for name, value in self.request.GET.dict().items() if name not in form.errors}
+        facet_groups = _build_facet_groups(directory_search.facets, params)
         context = self.get_context_data(
             search_made=True,
             search_query=query,
