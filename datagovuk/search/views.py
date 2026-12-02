@@ -74,7 +74,8 @@ class SearchView(GETFormView, PaginationMixin):
     def form_invalid(self, form):
         if "query" not in form.errors:
             return self.form_valid(form)
-        return super().form_invalid(form)
+        query_errors = [{"text": error, "href": "#datagovuk-header-search"} for error in form.errors["query"]]
+        return self.render_to_response(self.get_context_data(form=form, query_errors=query_errors))
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")

@@ -17,7 +17,11 @@ class SearchForm(forms.Form):
         label="Search directory",
         max_length=256,
         required=False,
-        error_messages={"max_length": "Search must be %(limit_value)d characters or fewer"},
+        error_messages={
+            "max_length": (
+                "Search must be %(limit_value)d characters or fewer. Your search was %(show_value)d characters."
+            ),
+        },
     )
     publisher = forms.SlugField(label="Publisher", required=False)  # TODO: Make in to choicefield
     topic = forms.ChoiceField(label="Topic", choices=TopicChoices, required=False)
