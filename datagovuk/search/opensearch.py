@@ -11,6 +11,11 @@ from pydantic import BaseModel, Field, model_validator
 
 from .constants import FormatChoices
 
+# Must not exceed the index's `index.max_result_window` (OpenSearch defaults to 10,000, so it needs raising).
+# Results beyond this are unreachable: pagination is clipped and a Sentry message is sent. If that happens, we'd
+# need to raise the index setting or move to `search_after` (cursor) pagination.
+MAX_RESULT_WINDOW = 100_000
+
 
 class Organisation(BaseModel):
     uuid: str
