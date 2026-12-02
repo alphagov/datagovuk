@@ -14,11 +14,12 @@ from datagovuk.search.opensearch import (
     search_directory,
 )
 
-from .factories import CollectionFactory, DatasetFactory, ResourceFactory
+from .factories import CollectionFactory, DatasetFactory, OrganisationFactory, ResourceFactory
 
 COLLECTION_RESULTS = 2
 DIRECTORY_RESULTS = 20
 EXTRA_RESULTS = 3
+FILTERED_RESULTS = 2
 
 
 def _slugs(documents):
@@ -178,8 +179,8 @@ def test_search_collections_matches_on_title(opensearch_documents):
         ],
     )
 
-    _, results = search_collections("rail")
-    assert _slugs(results) == ["in-title"]
+    result = search_collections("rail")
+    assert _slugs(result.docs) == ["in-title"]
 
 
 def test_search_collections_does_not_match_on_description(opensearch_documents):
@@ -187,25 +188,39 @@ def test_search_collections_does_not_match_on_description(opensearch_documents):
         [CollectionFactory(title="Bus routes", description="Includes rail replacement services")],
     )
 
-    _, results = search_collections("rail")
+    result = search_collections("rail")
 
-    assert results == []
+    assert result.docs == []
 
 
 def test_search_collections_matches_stemmed_title(opensearch_documents):
     opensearch_documents([CollectionFactory(slug="railway", title="Railway stations")])
 
-    _, results = search_collections("railways")
+    result = search_collections("railways")
 
-    assert _slugs(results) == ["railway"]
+    assert _slugs(result.docs) == ["railway"]
 
 
 def test_search_collections_with_padded_query_matches(opensearch_documents):
     opensearch_documents([CollectionFactory(slug="rail", title="Rail timetables")])
 
-    _, results = search_collections("  rail  ")
+    result = search_collections("  rail  ")
 
-    assert _slugs(results) == ["rail"]
+    assert _slugs(result.docs) == ["rail"]
+
+
+def test_search_collections_with_quoted_query_only_matches_exact_phrase(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="exact", title="Rail timetables"),
+            CollectionFactory(slug="reordered", title="Timetables for rail"),
+            CollectionFactory(slug="separated", title="Rail and bus timetables"),
+        ],
+    )
+
+    result = search_collections('"rail timetables"')
+
+    assert _slugs(result.docs) == ["exact"]
 
 
 @pytest.mark.parametrize("query", [None, "", " ", " \t\n "])
@@ -217,28 +232,28 @@ def test_search_collections_with_blank_query_matches_all(query, opensearch_docum
         ],
     )
 
-    _, results = search_collections(query)
+    result = search_collections(query)
 
-    assert sorted(_slugs(results)) == ["first", "second"]
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
 
 
 def test_search_collections_returns_raw_response_and_documents_in_hit_order(opensearch_documents):
     opensearch_documents([CollectionFactory(title=f"Rail collection {i}") for i in range(2)])
 
-    response, results = search_collections("rail")
+    result = search_collections("rail")
 
-    assert all(isinstance(result, Collection) for result in results)
-    assert _slugs(results) == [hit["_source"]["slug"] for hit in response["hits"]["hits"]]
-    assert len(results) == len(response["hits"]["hits"])
+    assert all(isinstance(doc, Collection) for doc in result.docs)
+    assert _slugs(result.docs) == [hit["_source"]["slug"] for hit in result.response["hits"]["hits"]]
+    assert len(result.docs) == len(result.response["hits"]["hits"])
 
 
 def test_search_collections_without_hits_returns_no_documents(opensearch_documents):
     opensearch_documents([CollectionFactory(title="Rail timetables")])
 
-    response, results = search_collections("nothing matches")
+    result = search_collections("nothing matches")
 
-    assert response["hits"]["total"]["value"] == 0
-    assert results == []
+    assert result.total == 0
+    assert result.docs == []
 
 
 def test_search_collections_with_invalid_document_raises(opensearch_documents):
@@ -256,18 +271,127 @@ def test_search_collections_only_returns_collection_documents(opensearch_documen
         ],
     )
 
-    _, results = search_collections("")
+    result = search_collections("")
 
-    assert _slugs(results) == ["from-collection"]
+    assert _slugs(result.docs) == ["from-collection"]
 
 
 def test_search_collections_limits_documents_but_not_total(opensearch_documents):
     opensearch_documents([CollectionFactory() for _ in range(COLLECTION_RESULTS + EXTRA_RESULTS)])
 
-    response, results = search_collections("")
+    result = search_collections("")
 
-    assert len(results) == COLLECTION_RESULTS
-    assert response["hits"]["total"]["value"] == COLLECTION_RESULTS + EXTRA_RESULTS
+    assert len(result.docs) == COLLECTION_RESULTS
+    assert result.total == COLLECTION_RESULTS + EXTRA_RESULTS
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        None,
+        {},
+        {
+            "topic": "",
+            "publisher": "",
+            "format": "",
+            "open_government_licence_only": False,
+            "include_datasets_with_no_links": False,
+        },
+    ],
+)
+def test_search_collections_without_filter_values_matches_all(filters, opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="first", topic_slug="transport"),
+            CollectionFactory(slug="second", topic_slug="health"),
+        ],
+    )
+
+    result = search_collections("", filters)
+
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
+
+
+def test_search_collections_filters_by_topic(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="transport", topic_slug="transport"),
+            CollectionFactory(slug="health", topic_slug="health"),
+            CollectionFactory(slug="no-topic", topic_slug=None),
+        ],
+    )
+
+    result = search_collections("", {"topic": "transport"})
+
+    assert _slugs(result.docs) == ["transport"]
+
+
+def test_search_collections_filters_by_publisher_on_any_organisation(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="first-publisher", organisations=[OrganisationFactory(slug="wanted")]),
+            CollectionFactory(
+                slug="second-publisher",
+                organisations=[OrganisationFactory(slug="other"), OrganisationFactory(slug="wanted")],
+            ),
+            CollectionFactory(slug="other-publisher", organisations=[OrganisationFactory(slug="other")]),
+        ],
+    )
+
+    result = search_collections("", {"publisher": "wanted"})
+
+    assert sorted(_slugs(result.docs)) == ["first-publisher", "second-publisher"]
+
+
+def test_search_collections_filters_by_format_on_any_format(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="csv", formats=["CSV"]),
+            CollectionFactory(slug="mixed", formats=["PDF", "CSV"]),
+            CollectionFactory(slug="pdf", formats=["PDF"]),
+            CollectionFactory(slug="no-formats", formats=[]),
+        ],
+    )
+
+    result = search_collections("", {"format": "CSV"})
+
+    assert sorted(_slugs(result.docs)) == ["csv", "mixed"]
+
+
+def test_search_collections_combines_filters(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="both", topic_slug="transport", formats=["CSV"]),
+            CollectionFactory(slug="topic-only", topic_slug="transport", formats=["PDF"]),
+            CollectionFactory(slug="format-only", topic_slug="health", formats=["CSV"]),
+        ],
+    )
+
+    result = search_collections("", {"topic": "transport", "format": "CSV"})
+
+    assert _slugs(result.docs) == ["both"]
+
+
+def test_search_collections_combines_query_and_filters(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="rail-transport", title="Rail timetables", topic_slug="transport"),
+            CollectionFactory(slug="rail-health", title="Rail accidents", topic_slug="health"),
+            CollectionFactory(slug="bus-transport", title="Bus routes", topic_slug="transport"),
+        ],
+    )
+
+    result = search_collections("rail", {"topic": "transport"})
+
+    assert _slugs(result.docs) == ["rail-transport"]
+
+
+def test_search_collections_ignores_dataset_only_filters(opensearch_documents):
+    opensearch_documents([CollectionFactory(slug="first"), CollectionFactory(slug="second")])
+
+    result = search_collections("", {"open_government_licence_only": True, "include_datasets_with_no_links": True})
+
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
 
 
 def test_search_directory_matches_on_title_and_description(opensearch_documents):
@@ -279,9 +403,9 @@ def test_search_directory_matches_on_title_and_description(opensearch_documents)
         ],
     )
 
-    _, results = search_directory("rail")
+    result = search_directory("rail")
 
-    assert sorted(_slugs(results)) == ["in-description", "in-title"]
+    assert sorted(_slugs(result.docs)) == ["in-description", "in-title"]
 
 
 def test_search_directory_ranks_title_matches_above_description_matches(opensearch_documents):
@@ -292,9 +416,9 @@ def test_search_directory_ranks_title_matches_above_description_matches(opensear
         ],
     )
 
-    _, results = search_directory("rail")
+    result = search_directory("rail")
 
-    assert _slugs(results) == ["in-title", "in-description"]
+    assert _slugs(result.docs) == ["in-title", "in-description"]
 
 
 def test_search_directory_matches_stemmed_title_and_description(opensearch_documents):
@@ -305,17 +429,45 @@ def test_search_directory_matches_stemmed_title_and_description(opensearch_docum
         ],
     )
 
-    _, results = search_directory("railways")
+    result = search_directory("railways")
 
-    assert sorted(_slugs(results)) == ["in-description", "in-title"]
+    assert sorted(_slugs(result.docs)) == ["in-description", "in-title"]
 
 
 def test_search_directory_with_padded_query_matches(opensearch_documents):
     opensearch_documents([DatasetFactory(slug="rail", title="Rail timetables")])
 
-    _, results = search_directory("  rail  ")
+    result = search_directory("  rail  ")
 
-    assert _slugs(results) == ["rail"]
+    assert _slugs(result.docs) == ["rail"]
+
+
+def test_search_directory_with_quoted_query_only_matches_exact_phrase_in_title(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="exact", title="Rail timetables", description="Train times"),
+            DatasetFactory(slug="reordered", title="Timetables for rail", description="Train times"),
+            DatasetFactory(slug="separated", title="Rail and bus timetables", description="Train times"),
+        ],
+    )
+
+    result = search_directory('"rail timetables"')
+
+    assert _slugs(result.docs) == ["exact"]
+
+
+def test_search_directory_with_quoted_query_only_matches_exact_phrase_in_description(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="exact", title="Bus routes", description="Includes rail replacement services"),
+            DatasetFactory(slug="reordered", title="Bus routes", description="Replacement for rail services"),
+            DatasetFactory(slug="separated", title="Bus routes", description="Rail and bus replacement services"),
+        ],
+    )
+
+    result = search_directory('"rail replacement"')
+
+    assert _slugs(result.docs) == ["exact"]
 
 
 @pytest.mark.parametrize("query", [None, "", " ", " \t\n "])
@@ -327,28 +479,28 @@ def test_search_directory_with_blank_query_matches_all(query, opensearch_documen
         ],
     )
 
-    _, results = search_directory(query)
+    result = search_directory(query)
 
-    assert sorted(_slugs(results)) == ["first", "second"]
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
 
 
 def test_search_directory_returns_raw_response_and_documents_in_hit_order(opensearch_documents):
     opensearch_documents([DatasetFactory(title=f"Rail dataset {i}") for i in range(2)])
 
-    response, results = search_directory("rail")
+    result = search_directory("rail")
 
-    assert all(isinstance(result, Dataset) for result in results)
-    assert _slugs(results) == [hit["_source"]["slug"] for hit in response["hits"]["hits"]]
-    assert len(results) == len(response["hits"]["hits"])
+    assert all(isinstance(doc, Dataset) for doc in result.docs)
+    assert _slugs(result.docs) == [hit["_source"]["slug"] for hit in result.response["hits"]["hits"]]
+    assert len(result.docs) == len(result.response["hits"]["hits"])
 
 
 def test_search_directory_without_hits_returns_no_documents(opensearch_documents):
     opensearch_documents([DatasetFactory(title="Rail timetables")])
 
-    response, results = search_directory("nothing matches")
+    result = search_directory("nothing matches")
 
-    assert response["hits"]["total"]["value"] == 0
-    assert results == []
+    assert result.total == 0
+    assert result.docs == []
 
 
 def test_search_directory_with_invalid_document_raises(opensearch_documents):
@@ -366,18 +518,353 @@ def test_search_directory_only_returns_ckan_documents(opensearch_documents):
         ],
     )
 
-    _, results = search_directory("")
+    result = search_directory("")
 
-    assert _slugs(results) == ["from-ckan"]
+    assert _slugs(result.docs) == ["from-ckan"]
 
 
 def test_search_directory_limits_documents_but_not_total(opensearch_documents):
     opensearch_documents([DatasetFactory() for _ in range(DIRECTORY_RESULTS + EXTRA_RESULTS)])
 
-    response, results = search_directory("")
+    result = search_directory("")
 
-    assert len(results) == DIRECTORY_RESULTS
-    assert response["hits"]["total"]["value"] == DIRECTORY_RESULTS + EXTRA_RESULTS
+    assert len(result.docs) == DIRECTORY_RESULTS
+    assert result.total == DIRECTORY_RESULTS + EXTRA_RESULTS
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        None,
+        {},
+        {
+            "topic": "",
+            "publisher": "",
+            "format": "",
+            "open_government_licence_only": False,
+            "include_datasets_with_no_links": False,
+        },
+    ],
+)
+def test_search_directory_without_filter_values_matches_all(filters, opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="first", topic_slug="transport"),
+            DatasetFactory(slug="second", topic_slug="health"),
+        ],
+    )
+
+    result = search_directory("", filters)
+
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
+
+
+def test_search_directory_filters_by_topic(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="transport", topic_slug="transport"),
+            DatasetFactory(slug="health", topic_slug="health"),
+            DatasetFactory(slug="no-topic", topic_slug=None),
+        ],
+    )
+
+    result = search_directory("", {"topic": "transport"})
+
+    assert _slugs(result.docs) == ["transport"]
+
+
+def test_search_directory_filters_by_publisher_on_any_organisation(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="first-publisher", organisations=[OrganisationFactory(slug="wanted")]),
+            DatasetFactory(
+                slug="second-publisher",
+                organisations=[OrganisationFactory(slug="other"), OrganisationFactory(slug="wanted")],
+            ),
+            DatasetFactory(slug="other-publisher", organisations=[OrganisationFactory(slug="other")]),
+        ],
+    )
+
+    result = search_directory("", {"publisher": "wanted"})
+
+    assert sorted(_slugs(result.docs)) == ["first-publisher", "second-publisher"]
+
+
+def test_search_directory_filters_by_format_on_any_resource(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="csv", resources=[ResourceFactory(format="CSV")]),
+            DatasetFactory(slug="mixed", resources=[ResourceFactory(format="PDF"), ResourceFactory(format="CSV")]),
+            DatasetFactory(slug="pdf", resources=[ResourceFactory(format="PDF")]),
+            DatasetFactory(slug="no-resources", resources=[]),
+        ],
+    )
+
+    result = search_directory("", {"format": "CSV"})
+
+    assert sorted(_slugs(result.docs)) == ["csv", "mixed"]
+
+
+def test_search_directory_filters_by_open_government_licence_only(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="ogl", licence={"slug": "uk-ogl", "title": "Open Government Licence"}),
+            DatasetFactory(slug="other-licence", licence={"slug": "cc-by", "title": "Creative Commons"}),
+            DatasetFactory(slug="no-licence", licence=None),
+        ],
+    )
+
+    result = search_directory("", {"open_government_licence_only": True})
+
+    assert _slugs(result.docs) == ["ogl"]
+
+
+def test_search_directory_combines_filters(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="both", topic_slug="transport", resources=[ResourceFactory(format="CSV")]),
+            DatasetFactory(slug="topic-only", topic_slug="transport", resources=[ResourceFactory(format="PDF")]),
+            DatasetFactory(slug="format-only", topic_slug="health", resources=[ResourceFactory(format="CSV")]),
+        ],
+    )
+
+    result = search_directory("", {"topic": "transport", "format": "CSV"})
+
+    assert _slugs(result.docs) == ["both"]
+
+
+def test_search_directory_combines_query_and_filters(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="rail-transport", title="Rail timetables", topic_slug="transport"),
+            DatasetFactory(slug="rail-health", title="Rail accidents", topic_slug="health"),
+            DatasetFactory(slug="bus-transport", title="Bus routes", topic_slug="transport"),
+        ],
+    )
+
+    result = search_directory("rail", {"topic": "transport"})
+
+    assert _slugs(result.docs) == ["rail-transport"]
+
+
+def test_search_directory_with_filters_total_excludes_filtered_documents(opensearch_documents):
+    opensearch_documents(
+        [DatasetFactory(topic_slug="transport") for _ in range(FILTERED_RESULTS)]
+        + [DatasetFactory(topic_slug="health") for _ in range(EXTRA_RESULTS)],
+    )
+
+    result = search_directory("", {"topic": "transport"})
+
+    assert len(result.docs) == FILTERED_RESULTS
+    assert result.total == FILTERED_RESULTS
+
+
+def test_search_directory_ignores_filters_which_are_not_facets(opensearch_documents):
+    opensearch_documents([DatasetFactory(slug="first"), DatasetFactory(slug="second")])
+
+    result = search_directory("", {"not_a_facet": "value"})
+
+    assert sorted(_slugs(result.docs)) == ["first", "second"]
+
+
+def test_search_directory_excludes_datasets_with_no_links_by_default(opensearch_documents):
+    opensearch_documents([DatasetFactory(slug="with-links"), DatasetFactory(slug="no-links", resources=[])])
+
+    result = search_directory("")
+
+    assert _slugs(result.docs) == ["with-links"]
+    assert result.total == 1
+
+
+def test_search_directory_with_include_datasets_with_no_links_returns_all(opensearch_documents):
+    opensearch_documents([DatasetFactory(slug="with-links"), DatasetFactory(slug="no-links", resources=[])])
+
+    result = search_directory("", {"include_datasets_with_no_links": True})
+
+    assert sorted(_slugs(result.docs)) == ["no-links", "with-links"]
+
+
+def test_search_directory_returns_topic_facet_with_labels_and_counts(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(topic_slug="transport", topic="Transport"),
+            DatasetFactory(topic_slug="transport", topic="Transport"),
+            DatasetFactory(topic_slug="health", topic="Health"),
+            DatasetFactory(topic_slug=None),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert result.facets["topic"] == [
+        {"value": "transport", "label": "Transport", "count": 2},
+        {"value": "health", "label": "Health", "count": 1},
+    ]
+
+
+def test_search_directory_returns_publisher_facet_with_labels_and_counts(opensearch_documents):
+    wanted = OrganisationFactory(slug="wanted", name="Wanted Publisher")
+    opensearch_documents(
+        [
+            DatasetFactory(organisations=[wanted]),
+            DatasetFactory(organisations=[wanted]),
+            DatasetFactory(organisations=[OrganisationFactory(slug="other", name="Other Publisher")]),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert result.facets["publisher"] == [
+        {"value": "wanted", "label": "Wanted Publisher", "count": 2},
+        {"value": "other", "label": "Other Publisher", "count": 1},
+    ]
+
+
+def test_search_directory_omits_blank_formats_from_format_facet(opensearch_documents):
+    opensearch_documents(
+        [DatasetFactory(resources=[ResourceFactory(format=""), ResourceFactory(format="CSV")])],
+    )
+
+    result = search_directory("")
+
+    assert [facet["value"] for facet in result.facets["format"]] == ["csv"]
+
+
+def test_search_directory_only_offers_known_formats_in_format_facet(opensearch_documents):
+    opensearch_documents(
+        [DatasetFactory(resources=[ResourceFactory(format="CSV"), ResourceFactory(format="not a real format")])],
+    )
+
+    result = search_directory("")
+
+    assert [facet["value"] for facet in result.facets["format"]] == ["csv"]
+
+
+def test_search_directory_orders_format_facet_by_dataset_count_not_resource_count(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(resources=[ResourceFactory(format="CSV") for _ in range(5)]),
+            DatasetFactory(resources=[ResourceFactory(format="PDF")]),
+            DatasetFactory(resources=[ResourceFactory(format="PDF")]),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert [(facet["value"], facet["count"]) for facet in result.facets["format"]] == [("pdf", 2), ("csv", 1)]
+
+
+def test_search_directory_returns_format_facet_counting_datasets_not_resources(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(resources=[ResourceFactory(format="CSV"), ResourceFactory(format="CSV")]),
+            DatasetFactory(resources=[ResourceFactory(format="CSV"), ResourceFactory(format="PDF")]),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert result.facets["format"] == [
+        {"value": "csv", "label": "csv", "count": 2},
+        {"value": "pdf", "label": "pdf", "count": 1},
+    ]
+
+
+def test_search_directory_returns_open_government_licence_facet_count(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(licence={"slug": "uk-ogl", "title": "Open Government Licence"}),
+            DatasetFactory(licence={"slug": "cc-by", "title": "Creative Commons"}),
+            DatasetFactory(licence=None),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert result.facets["open_government_licence_only"] == [
+        {"value": "on", "label": "Open Government Licence", "count": 1},
+    ]
+
+
+@pytest.mark.parametrize("include_datasets_with_no_links", [False, True])
+def test_search_directory_returns_include_datasets_with_no_links_facet_count(
+    include_datasets_with_no_links,
+    opensearch_documents,
+):
+    opensearch_documents([DatasetFactory(), DatasetFactory(resources=[]), DatasetFactory(resources=[])])
+
+    result = search_directory("", {"include_datasets_with_no_links": include_datasets_with_no_links})
+
+    assert result.facets["include_datasets_with_no_links"] == [
+        {"value": "on", "label": "Include datasets with no links", "count": 2},
+    ]
+
+
+def test_search_directory_excludes_datasets_with_no_links_from_other_facet_counts(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(topic_slug="transport", topic="Transport"),
+            DatasetFactory(topic_slug="health", topic="Health", resources=[]),
+        ],
+    )
+
+    result = search_directory("")
+
+    assert result.facets["topic"] == [{"value": "transport", "label": "Transport", "count": 1}]
+
+
+def test_search_directory_facets_are_narrowed_by_query(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(title="Rail timetables", topic_slug="transport", topic="Transport"),
+            DatasetFactory(title="Hospital waiting times", topic_slug="health", topic="Health"),
+        ],
+    )
+
+    result = search_directory("rail")
+
+    assert result.facets["topic"] == [{"value": "transport", "label": "Transport", "count": 1}]
+
+
+def test_search_directory_with_filters_narrows_other_facets_but_not_its_own(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(
+                topic_slug="transport",
+                topic="Transport",
+                resources=[ResourceFactory(format="CSV")],
+                licence={"slug": "uk-ogl", "title": "Open Government Licence"},
+            ),
+            DatasetFactory(topic_slug="transport", topic="Transport", resources=[ResourceFactory(format="PDF")]),
+            DatasetFactory(topic_slug="health", topic="Health", resources=[ResourceFactory(format="PDF")]),
+        ],
+    )
+
+    result = search_directory("", {"topic": "transport", "open_government_licence_only": True})
+
+    assert result.facets["topic"] == [{"value": "transport", "label": "Transport", "count": 1}]
+    assert result.facets["format"] == [{"value": "csv", "label": "csv", "count": 1}]
+    assert result.facets["open_government_licence_only"] == [
+        {"value": "on", "label": "Open Government Licence", "count": 1},
+    ]
+
+
+def test_search_directory_with_topic_filter_keeps_other_topics_in_topic_facet(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(topic_slug="transport", topic="Transport", resources=[ResourceFactory(format="CSV")]),
+            DatasetFactory(topic_slug="health", topic="Health", resources=[ResourceFactory(format="PDF")]),
+        ],
+    )
+
+    result = search_directory("", {"topic": "transport"})
+
+    assert len(result.docs) == 1
+    assert result.facets["topic"] == [
+        {"value": "health", "label": "Health", "count": 1},
+        {"value": "transport", "label": "Transport", "count": 1},
+    ]
+    assert result.facets["format"] == [{"value": "csv", "label": "csv", "count": 1}]
 
 
 def test_get_directory_document_by_slug_found(opensearch_documents):

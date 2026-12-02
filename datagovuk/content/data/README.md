@@ -12,6 +12,18 @@ Blue: #026BDB
 
 ## Line and bar charts
 
+### A&E waiting times
+Source: (NHS England)[https://www.england.nhs.uk/statistics/statistical-work-areas/ae-waiting-times-and-activity/]
+Table: Monthly A&E Time Series September 2026
+Sheet: Performance
+
+Please note that from May 2019 to May 2023 the data is different, and the data owners said that this should be explained to potential users.
+
+Copy months and totals for <4 hours and >4 hours into a new sheet.
+Rename the columns to replace < and > symbols with 'less than' and 'greater than' respectively.
+Reformat the month to YYYY-MM-DD, e.g. 2016-10-15.
+Save the .csv.
+
 ### Agricultural commodities: milk prices
 Source: [https://www.gov.uk/government/statistics/uk-milk-prices-and-composition-of-milk](https://www.gov.uk/government/statistics/uk-milk-prices-and-composition-of-milk)
 Table: United Kingdom milk prices and composition of milk - dataset
@@ -68,6 +80,20 @@ Sheet: Table 3
 
 Copy the 'Year' and 'Pounds £' columns into a .csv. Remove references to the notes.
 
+### Deaths
+Source: [ONS](https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/deaths/bulletins/deathsregistrationsummarytables/2024)
+File: Figure 1 .csv
+
+For male/female deaths: Delete the header rows. No additional processing required.
+OR
+Sum rows to get total deaths.
+
+OR, for age-standardised mortality rate:
+Source: [ONS](https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/deaths/bulletins/deathsregistrationsummarytables/2025#trends-in-registered-deaths-and-mortality-rates)
+File: Figure 1 .xlsx
+
+Delete header rows. Delete number of deaths column. Sort so most recent year is last.
+
 ### Driving tests
 
 Source: https://www.gov.uk/government/statistical-data-sets/driving-test-and-theory-test-data-cars
@@ -106,6 +132,13 @@ Removed the references to notes, transposed data with the years, and saved to [e
 Source: [https://www.gov.uk/government/statistical-data-sets/annual-domestic-energy-price-statistics](https://www.gov.uk/government/statistical-data-sets/annual-domestic-energy-price-statistics)
 Average annual domestic energy bills
 
+### English Housing Survey (Decent Homes)
+Source: [MHCLG](https://www.gov.uk/government/statistical-data-sets/dwelling-condition-and-safety)
+File: DT3101: Decent Homes trend
+
+In a new sheet, copy the 'all tenures' percentages into columns for decent and non-decent, with one row for each year.
+Save as .csv.
+
 ### Flood alerts
 Source: [https://environment.data.gov.uk/dataset/88bed270-d465-11e4-8669-f0def148f590](https://environment.data.gov.uk/dataset/88bed270-d465-11e4-8669-f0def148f590)
 Load into Excel. Filter TYPE to Flood Alert. Make a new column for year and populate it with the Excel formula YEAR(date_column).
@@ -127,6 +160,14 @@ Table 4.1.2 was extracted from the xlsx. The metadata pre-header rows were remov
 
 The file [fuel-and-oil-prices/fuel-and-oil-prices.json](fuel-and-oil-prices/fuel-and-oil-prices.json) uses the data from the csv file as its `series.data` objects.
 
+### Homelessness
+Source: [MHCLG](https://www.gov.uk/government/collections/homelessness-statistics#statutory-homelessness)
+Link: Statutory homelessness in England (most recent)
+File: Detailed local authority level tables (most recent)
+Table: TA2
+
+Full time series available in the Statutory homelessness in England: (most recent) file from the link.
+For updating, take the number from the 'Households in TA' column in TA1 or TA2.
 
 ### Inflation
 
@@ -160,6 +201,16 @@ Export columns 'Financial year', 'Tests', and 'Fails' to .csv.
 Invert financial year to be most recent at the bottom.
 Divide tests and fails by 1 million, round to 2 decimal places, and rename columns (tests_millions, fails_millions).
 Remove the second year in finanial year to make the axis labels neater.
+
+### Population
+Source: [ONS](https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/populationestimatesforukenglandandwalesscotlandandnorthernireland)
+File: UK population estimates 1838 to 2025 edition of this dataset .xlsx
+Sheet: Table 1
+
+Delete heading and save for the .csv.
+For the chart - in the Year column, remove the 'Mid-' prefix.
+Sort by year.
+Divide the population by a million and give to 2 decimal places.
 
 ### Rents
 Source: https://www.data.gov.uk/collections/land-and-property/rents-lettings-and-tenancies
@@ -239,6 +290,14 @@ the graph itself this was divided by the number base 1000 to give the number in 
 The file [uk-trade/total-uk-imports-exports-2010-2025.json](uk-trade/total-uk-imports-exports-2010-2025.json) uses the data from the csv file as its two `series` objects.
 
 The file [social-mobility/unemployment-by-socio-ecomomic-background.json](social-mobility/unemployment-by-socio-ecomomic-background.json) uses the data from the csv file as its data object for a bar chart.
+
+### Water quality
+Source: [ENV17 - Bathing water quality: additional datasets](https://www.gov.uk/government/statistical-data-sets/env17-bathing-water-quality-additional-datasets)
+Files: Classifications/classification summaries for each year, 2017 onwards.
+
+Create a new table with columns for the water classifications (Excellent, Good, Sufficient, and Poor) and Total.
+Create a row for each year (2017 onwards, with 2020 missing).
+From each classification file copy in the summary statistics.
 
 ### Woodland area
 

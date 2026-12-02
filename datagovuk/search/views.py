@@ -1,48 +1,117 @@
+from urllib.parse import urlencode
+
 from django.http import Http404
+from django.urls import reverse
 from django.views.generic import TemplateView
 
-from datagovuk.core.views import GETFormView
+from datagovuk.core.utils import build_table_data
+from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
-from .opensearch import get_directory_document_by_slug, search_collections, search_directory
+from .opensearch import (
+    MAX_RESULT_WINDOW,
+    SearchResult,
+    get_directory_document_by_slug,
+    search_collections,
+    search_directory,
+)
+from .preview_utils import fetch_csv
+
+EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
+
+# Each group is (key, heading, facet names). A facet's name is also the query string parameter it sets.
+FACET_GROUPS = [
+    ("publisher", "Publisher", ["publisher"]),
+    ("topic", "Topic", ["topic"]),
+    ("format", "Format", ["format"]),
+    ("other", "More filters", ["open_government_licence_only", "include_datasets_with_no_links"]),
+]
 
 
-class SearchView(GETFormView):
+def _build_facet_groups(facets, params):
+    """
+    Turn the directory search facets into groups of links. Selecting a facet links to the current search with its
+    parameter set, a selected facet links to the current search with it removed. Changing a filter resets the page.
+    """
+    base = params.copy()
+    base.pop("page", None)
+    facet_groups = []
+    for key, label, names in FACET_GROUPS:
+        group_facets = []
+        for name in names:
+            for facet in facets.get(name, []):
+                is_selected = params.get(name) == facet["value"]
+                link_params = base.copy()
+                if is_selected:
+                    link_params.pop(name)
+                else:
+                    link_params[name] = facet["value"]
+                group_facets.append(
+                    {
+                        "label": facet["label"],
+                        "count": facet["count"],
+                        "selected": is_selected,
+                        "url": "?" + urlencode(link_params),
+                    },
+                )
+        if group_facets:
+            group_facets.sort(key=lambda facet: not facet["selected"])  # stable, so selected facets move to the top
+            facet_groups.append({"key": key, "label": label, "facets": group_facets})
+    return facet_groups
+
+
+class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
 
     def form_valid(self, form):
-        query = form.cleaned_data["query"]
+        query = form.cleaned_data.pop("query", "")
+        page = self._get_page()
+        directory_search = search_directory(
+            query,
+            filters=form.cleaned_data,
+            start=(page - 1) * self.rows_per_page,
+            rows=self.rows_per_page,
+        )
+        total = min(directory_search.total, MAX_RESULT_WINDOW)
+        redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
+        if redirect:
+            return redirect
 
-        directory_results, directory_docs = search_directory(query)
-        collection_results, collection_docs = search_collections(query)
+        facet_groups = _build_facet_groups(directory_search.facets, self.request.GET.dict())
+        # Curated collections are only shown on the first page of results
+        collection_search = (
+            search_collections(query, filters=form.cleaned_data)
+            if page == 1
+            else SearchResult(response=EMPTY_RESPONSE, docs=[])
+        )
         context = self.get_context_data(
-            query=query,
-            directory_results=directory_results,
-            directory_docs=directory_docs,
-            collection_results=collection_results,
-            collection_docs=collection_docs,
+            search_made=True,
+            search_query=query,
+            facet_groups=facet_groups,
+            selected_filters=[
+                {"key": group["key"], "label": facet["label"], "url": facet["url"]}
+                for group in facet_groups
+                for facet in group["facets"]
+                if facet["selected"]
+            ],
+            directory_search=directory_search,
+            collection_search=collection_search,
+            pagination=self.get_govuk_pagination(
+                page=page,
+                rows_per_page=self.rows_per_page,
+                total_results=total,
+            ),
         )
         return self.render_to_response(context)
 
-    def get_context_data(
-        self,
-        query=None,
-        directory_results=None,
-        directory_docs=None,
-        collection_results=None,
-        collection_docs=None,
-        **kwargs,
-    ):
-        context = super().get_context_data(**kwargs)
-        if query is not None:
-            context["search_made"] = True
-            context["collection_results"] = collection_results
-            context["collection_docs"] = collection_docs
-            context["directory_results"] = directory_results
-            context["directory_docs"] = directory_docs
-        return context
+    def _get_page(self):
+        try:
+            page = int(self.request.GET.get("page", 1))
+        except ValueError:
+            page = 1
+        return max(1, min(page, MAX_RESULT_WINDOW // self.rows_per_page))
 
 
 class DatasetView(TemplateView):
@@ -57,3 +126,48 @@ class DatasetView(TemplateView):
             raise Http404(message)
         context["doc"] = document
         return context
+
+
+class PreviewView(TemplateView):
+    template_name = "search/preview.jinja"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        dataset = self.get_dataset()
+        datafile = self.get_datafile(dataset)
+
+        if not datafile.is_csv:
+            raise Http404
+
+        all_rows = fetch_csv(datafile.url)
+        headers = all_rows[0] if all_rows else []
+        limited_data = all_rows[1:5] if len(all_rows) > 1 else []
+
+        table_headings, table_rows = build_table_data(headers, limited_data)
+
+        context.update(
+            {
+                "back_link": reverse("search:dataset", kwargs={"slug": dataset.slug}),
+                "datafile": datafile,
+                "dataset": dataset,
+                "table_headings": table_headings,
+                "table_rows": table_rows,
+                "preview_rows": len(limited_data),
+                "preview_exists": bool(limited_data),
+            },
+        )
+        return context
+
+    def get_dataset(self):
+        dataset = get_directory_document_by_slug(self.kwargs["slug"])
+        if not dataset:
+            raise Http404
+        return dataset
+
+    def get_datafile(self, dataset):
+        datafile_uuid = str(self.kwargs["datafile_uuid"])
+        datafile = next((f for f in dataset.datafiles if f.uuid == datafile_uuid), None)
+        if datafile is None:
+            raise Http404
+        return datafile

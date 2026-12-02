@@ -1,10 +1,20 @@
 import json
+from dataclasses import dataclass
 from datetime import datetime
 
 import boto3
 from django.conf import settings
-from opensearchpy import AWSV4SignerAuth, OpenSearch, RequestsHttpConnection
+from opensearchpy import AWSV4SignerAuth, OpenSearch, Q, RequestsHttpConnection, Search
+from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
+from opensearchpy.helpers.query import Terms
 from pydantic import BaseModel, Field, model_validator
+
+from .constants import FormatChoices
+
+# Must not exceed the index's `index.max_result_window` (OpenSearch defaults to 10,000, so it needs raising).
+# Results beyond this are unreachable: pagination is clipped. The indexer warns when the dataset count passes it;
+# we'd then need to raise the index setting or move to `search_after` (cursor) pagination.
+MAX_RESULT_WINDOW = 100_000
 
 
 class Organisation(BaseModel):
@@ -113,6 +123,21 @@ class Collection(BaseModel):
     updated_at: datetime
 
 
+@dataclass(frozen=True)
+class SearchResult:
+    response: dict
+    docs: list
+
+    @property
+    def total(self):
+        return self.response["hits"]["total"]["value"]
+
+
+@dataclass(frozen=True)
+class DirectorySearchResult(SearchResult):
+    facets: dict
+
+
 def get_aws_sigv4_auth():
     session = boto3.Session()
     credentials = session.get_credentials()
@@ -130,68 +155,148 @@ def get_opensearch_client():
     )
 
 
-def search_collections(query):
-    client = get_opensearch_client()
-    if query and query.strip():
-        search_clause = {
-            "multi_match": {
-                "query": query,
-                "fields": [
-                    "title^3",  # High relevance for exact/standard title matches
-                    "title.english^2",  # Medium relevance for stemmed English title matches
-                ],
-                "type": "best_fields",
-            },
-        }
-    else:
-        search_clause = {"match_all": {}}
+def search_collections(query, filters=None):
+    if not filters:
+        filters = {}
 
-    response = client.search(
-        index=settings.OPENSEARCH_COLLECTIONS_INDEX,
-        body={
-            "query": {
-                "bool": {
-                    "must": [search_clause],
-                },
-            },
-            "size": 2,
-        },
-    )
+    search = Search(using=get_opensearch_client(), index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+    if query and query.strip():
+        search = search.query(
+            "simple_query_string",
+            query=query,
+            fields=[
+                "title^3",  # High relevance for exact/standard title matches
+                "title.english^2",  # Medium relevance for stemmed English title matches
+            ],
+        )
+
+    if filters.get("publisher"):
+        search = search.filter("term", organisations__slug=filters["publisher"])
+    if filters.get("format"):
+        search = search.filter("term", formats=filters["format"])
+    if filters.get("topic"):
+        search = search.filter("term", topic_slug=filters["topic"])
+
+    response = search.execute().to_dict()
     documents = [Collection(**hit["_source"]) for hit in response["hits"]["hits"]]
-    return response, documents
+    return SearchResult(response=response, docs=documents)
 
 
-def search_directory(query):
-    client = get_opensearch_client()
-    if query and query.strip():
-        search_clause = {
-            "multi_match": {
-                "query": query,
-                "fields": [
-                    "title^3",  # High relevance for exact/standard title matches
-                    "title.english^2",  # Medium relevance for stemmed English title matches
-                    "description",
+class MultiTermsFacet(Facet):
+    """
+    Facet over several fields at once (e.g. a slug and its display label), filtered on the first field only.
+    """
+
+    agg_type = "multi_terms"
+
+    def __init__(self, fields, **kwargs):
+        self._fields = fields
+        super().__init__(terms=[{"field": field} for field in fields], **kwargs)
+
+    def add_filter(self, filter_values):
+        slug_field = self._fields[0]
+        return Terms(**{slug_field: filter_values})
+
+    def get_value(self, bucket):
+        return tuple(bucket["key"])
+
+    def is_filtered(self, key, filter_values):
+        return key[0] in filter_values
+
+
+class BooleanFilterFacet(Facet):
+    """
+    Facet with a single "on" value, which counts and filters by documents matching `query`.
+    """
+
+    agg_type = "filters"
+
+    def __init__(self, query, **kwargs):
+        self._query = query
+        super().__init__(filters={"on": query}, **kwargs)
+
+    def add_filter(self, filter_values):
+        return self._query
+
+    def get_values(self, data, filter_values):
+        return [("on", data["buckets"]["on"]["doc_count"], bool(filter_values))]
+
+
+class BooleanIncludeFacet(BooleanFilterFacet):
+    """
+    Facet with a single "on" value, which excludes documents matching `query` unless selected.
+
+    The count is of documents matching `query`, i.e. those which selecting it would include.
+    """
+
+    def add_filter(self, filter_values):
+        if any(filter_values):
+            return None
+        return ~self._query
+
+    def get_values(self, data, filter_values):
+        return [("on", data["buckets"]["on"]["doc_count"], any(filter_values))]
+
+
+class DirectorySearch(FacetedSearch):
+    facets = {
+        "topic": MultiTermsFacet(fields=["topic_slug", "topic.keyword"], size=10000),
+        "publisher": MultiTermsFacet(fields=["organisations.slug", "organisations.name.keyword"], size=10000),
+        "format": TermsFacet(field="resources_formats"),
+        "open_government_licence_only": BooleanFilterFacet(Q("term", licence__slug="uk-ogl")),
+        "include_datasets_with_no_links": BooleanIncludeFacet(Q("term", resources_count=0)),
+    }
+
+    def __init__(self, query=None, filters=None):
+        # Always add the include_datasets_with_no_links filter, so that they are excluded unless selected
+        super().__init__(query, filters={"include_datasets_with_no_links": False, **(filters or {})})
+
+    def search(self):
+        search = Search(using=get_opensearch_client(), index=settings.OPENSEARCH_DATASETS_INDEX)
+        return search.response_class(FacetedResponse).extra(size=20, track_total_hits=True)
+
+    def query(self, search, query):
+        if query and query.strip():
+            return search.query(
+                "simple_query_string",
+                query=query,
+                fields=[
+                    "title^2",
                     "description.english",
                 ],
-                "type": "best_fields",
-            },
-        }
-    else:
-        search_clause = {"match_all": {}}
+            )
+        return search
 
-    response = client.search(
-        index=settings.OPENSEARCH_DATASETS_INDEX,
-        body={
-            "query": {
-                "bool": {
-                    "must": [search_clause],
-                },
-            },
-            "size": 20,
-        },
-    )
-    documents = [Dataset(**hit["_source"]) for hit in response["hits"]["hits"]]
-    return response, documents
+
+def _get_directory_facets(response):
+    facets = response.facets
+    return {
+        "topic": [{"value": value, "label": label, "count": count} for (value, label), count, _ in facets.topic],
+        "publisher": [
+            {"value": value, "label": label, "count": count} for (value, label), count, _ in facets.publisher
+        ],
+        "format": [
+            {"value": value, "label": value, "count": count}
+            for value, count, _ in facets.format
+            if value and value.upper() in FormatChoices.values
+        ],
+        "open_government_licence_only": [
+            {"value": value, "label": "Open Government Licence", "count": count}
+            for value, count, _ in facets.open_government_licence_only
+        ],
+        "include_datasets_with_no_links": [
+            {"value": value, "label": "Include datasets with no links", "count": count}
+            for value, count, _ in facets.include_datasets_with_no_links
+        ],
+    }
+
+
+def search_directory(query, filters=None, start=0, rows=20):
+    facet_filters = {name: value for name, value in (filters or {}).items() if name in DirectorySearch.facets and value}
+    response = DirectorySearch(query, filters=facet_filters)[start : start + rows].execute()
+    raw_response = response.to_dict()
+    documents = [Dataset(**hit["_source"]) for hit in raw_response["hits"]["hits"]]
+    return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
 
 
 def get_directory_document_by_slug(slug):

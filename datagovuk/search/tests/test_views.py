@@ -1,4 +1,5 @@
 from http import HTTPStatus
+from unittest.mock import patch
 
 import pytest
 from django.urls import reverse
@@ -6,6 +7,10 @@ from django.urls import reverse
 from datagovuk.search.opensearch import Collection, Dataset
 
 from .factories import CollectionFactory, DatasetFactory, OrganisationFactory, ResourceFactory
+
+TOTAL_RESULTS = 25
+SECOND_PAGE = 2
+SECOND_PAGE_RESULTS = TOTAL_RESULTS - 20
 
 
 @pytest.fixture
@@ -23,8 +28,9 @@ class TestSearchView:
         assert response.template_name == ["search/search.jinja"]
         assert not response.context_data["form"].is_bound
         assert "search_made" not in response.context_data
-        assert "directory_docs" not in response.context_data
-        assert "collection_docs" not in response.context_data
+        assert "search_query" not in response.context_data
+        assert "directory_search" not in response.context_data
+        assert "collection_search" not in response.context_data
 
     def test_get_with_query_searches_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
@@ -41,13 +47,65 @@ class TestSearchView:
         assert response.status_code == HTTPStatus.OK
         context = response.context_data
         assert context["search_made"] is True
-        assert context["form"].cleaned_data["query"] == "rail"
-        assert [doc.slug for doc in context["directory_docs"]] == ["rail-data"]
-        assert [doc.slug for doc in context["collection_docs"]] == ["rail-collection"]
-        assert all(isinstance(doc, Dataset) for doc in context["directory_docs"])
-        assert all(isinstance(doc, Collection) for doc in context["collection_docs"])
-        assert context["directory_results"]["hits"]["total"]["value"] == 1
-        assert context["collection_results"]["hits"]["total"]["value"] == 1
+        assert context["search_query"] == "rail"
+        assert [doc.slug for doc in context["directory_search"].docs] == ["rail-data"]
+        assert [doc.slug for doc in context["collection_search"].docs] == ["rail-collection"]
+        assert all(isinstance(doc, Dataset) for doc in context["directory_search"].docs)
+        assert all(isinstance(doc, Collection) for doc in context["collection_search"].docs)
+        assert context["directory_search"].total == 1
+        assert context["collection_search"].total == 1
+
+    def test_get_with_selected_facets_lists_filters_that_remove_themselves(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        publisher = OrganisationFactory(slug="ordnance-survey", name="Ordnance Survey")
+        opensearch_documents([DatasetFactory(title=f"Rail {n}", organisations=[publisher]) for n in range(25)])
+
+        response = client.get(search_url, {"query": "rail", "publisher": "ordnance-survey", "page": "2"})
+
+        assert response.context_data["selected_filters"] == [
+            {"key": "publisher", "label": "Ordnance Survey", "url": "?query=rail"},
+        ]
+
+    def test_get_groups_open_government_licence_and_no_links_in_more_filters(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        opensearch_documents([DatasetFactory(licence={"slug": "uk-ogl", "title": "Open Government Licence"})])
+
+        response = client.get(search_url, {"query": ""})
+
+        group = next(g for g in response.context_data["facet_groups"] if g["key"] == "other")
+        assert group["label"] == "More filters"
+        assert [(f["label"], f["url"]) for f in group["facets"]] == [
+            ("Open Government Licence", "?query=&open_government_licence_only=on"),
+            ("Include datasets with no links", "?query=&include_datasets_with_no_links=on"),
+        ]
+
+    def test_get_with_lowercase_facet_format_filters_directory_results(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="csv-data", resources=[ResourceFactory(format="CSV")]),
+                DatasetFactory(slug="pdf-data", resources=[ResourceFactory(format="PDF")]),
+            ],
+        )
+
+        response = client.get(search_url, {"query": "", "format": "csv"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["csv-data"]
+
+    def test_get_without_selected_facets_has_no_selected_filters(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory()])
+
+        response = client.get(search_url, {"query": "rail"})
+
+        assert response.context_data["selected_filters"] == []
 
     @pytest.mark.parametrize("query", ["", "   "])
     def test_get_with_blank_query_matches_all(self, client, search_url, opensearch_documents, query):
@@ -62,8 +120,8 @@ class TestSearchView:
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
-        assert [doc.slug for doc in response.context_data["directory_docs"]] == ["anything"]
-        assert [doc.slug for doc in response.context_data["collection_docs"]] == ["any-collection"]
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["anything"]
+        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["any-collection"]
 
     def test_get_with_no_results(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory(), CollectionFactory()])
@@ -72,10 +130,10 @@ class TestSearchView:
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
-        assert response.context_data["directory_docs"] == []
-        assert response.context_data["collection_docs"] == []
-        assert response.context_data["directory_results"]["hits"]["total"]["value"] == 0
-        assert response.context_data["collection_results"]["hits"]["total"]["value"] == 0
+        assert response.context_data["directory_search"].docs == []
+        assert response.context_data["collection_search"].docs == []
+        assert response.context_data["directory_search"].total == 0
+        assert response.context_data["collection_search"].total == 0
 
     def test_get_with_only_collection_results(self, client, search_url, opensearch_documents):
         opensearch_documents([CollectionFactory(slug="only-collection", collection="transport")])
@@ -83,8 +141,8 @@ class TestSearchView:
         response = client.get(search_url, {"query": "collection"})
 
         assert response.status_code == HTTPStatus.OK
-        assert response.context_data["directory_docs"] == []
-        assert [doc.slug for doc in response.context_data["collection_docs"]] == ["only-collection"]
+        assert response.context_data["directory_search"].docs == []
+        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["only-collection"]
 
     def test_get_with_only_directory_results(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory(slug="only-directory")])
@@ -92,8 +150,8 @@ class TestSearchView:
         response = client.get(search_url, {"query": "directory"})
 
         assert response.status_code == HTTPStatus.OK
-        assert [doc.slug for doc in response.context_data["directory_docs"]] == ["only-directory"]
-        assert response.context_data["collection_docs"] == []
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["only-directory"]
+        assert response.context_data["collection_search"].docs == []
 
     def test_get_with_query_at_maximum_length_is_valid(self, client, search_url):
         response = client.get(search_url, {"query": "a" * 256})
@@ -108,7 +166,8 @@ class TestSearchView:
         assert response.template_name == ["search/search.jinja"]
         assert "query" in response.context_data["form"].errors
         assert "search_made" not in response.context_data
-        assert "directory_docs" not in response.context_data
+        assert "search_query" not in response.context_data
+        assert "directory_search" not in response.context_data
 
     def test_result_with_multiple_organisations_shows_first(self, client, search_url, opensearch_documents):
         organisations = [OrganisationFactory(name="First publisher"), OrganisationFactory(name="Second publisher")]
@@ -117,7 +176,130 @@ class TestSearchView:
         response = client.get(search_url, {"query": "rail"})
 
         assert response.status_code == HTTPStatus.OK
-        assert response.context_data["directory_docs"][0].organisation.name == "First publisher"
+        assert response.context_data["directory_search"].docs[0].organisation.name == "First publisher"
+
+    def test_get_with_filters_filters_directory_and_collections(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="transport", topic_slug="transport"),
+                DatasetFactory(slug="health", topic_slug="health"),
+                CollectionFactory(slug="transport-collection", topic_slug="transport"),
+                CollectionFactory(slug="health-collection", topic_slug="health"),
+            ],
+        )
+
+        response = client.get(search_url, {"topic": "transport"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["search_made"] is True
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["transport"]
+        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["transport-collection"]
+
+    def test_get_with_lowercase_facet_format_filters_collection_results(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                CollectionFactory(slug="csv-collection", formats=["CSV"]),
+                CollectionFactory(slug="pdf-collection", formats=["PDF"]),
+            ],
+        )
+
+        response = client.get(search_url, {"query": "", "format": "csv"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["csv-collection"]
+
+    def test_get_with_publisher_filters_directory_results(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="wanted-publisher")]),
+                DatasetFactory(slug="other", organisations=[OrganisationFactory(slug="other-publisher")]),
+            ],
+        )
+
+        response = client.get(search_url, {"publisher": "wanted-publisher"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
+
+    def test_get_with_format_filters_directory_results(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="csv", resources=[ResourceFactory(format="CSV")]),
+                DatasetFactory(slug="pdf", resources=[ResourceFactory(format="PDF")]),
+            ],
+        )
+
+        response = client.get(search_url, {"format": "CSV"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["csv"]
+
+    def test_get_with_open_government_licence_only_filters_directory_results(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="ogl", licence={"slug": "uk-ogl", "title": "Open Government Licence"}),
+                DatasetFactory(slug="other", licence={"slug": "cc-by", "title": "Creative Commons"}),
+            ],
+        )
+
+        response = client.get(search_url, {"open_government_licence_only": "on"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["ogl"]
+
+    def test_get_without_include_datasets_with_no_links_excludes_them(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="with-links"), DatasetFactory(slug="no-links", resources=[])])
+
+        response = client.get(search_url, {"query": ""})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["with-links"]
+
+    def test_get_with_include_datasets_with_no_links_includes_them(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="with-links"), DatasetFactory(slug="no-links", resources=[])])
+
+        response = client.get(search_url, {"include_datasets_with_no_links": "on"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert sorted(doc.slug for doc in response.context_data["directory_search"].docs) == ["no-links", "with-links"]
+
+    def test_get_with_query_and_filters_combines_them(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="rail-transport", title="Rail timetables", topic_slug="transport"),
+                DatasetFactory(slug="rail-health", title="Rail accidents", topic_slug="health"),
+                DatasetFactory(slug="bus-transport", title="Bus routes", topic_slug="transport"),
+            ],
+        )
+
+        response = client.get(search_url, {"query": "rail", "topic": "transport"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["rail-transport"]
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("topic", "Transport"),
+            ("topic", "not-a-topic"),
+            ("format", "NOT-A-FORMAT"),
+            ("publisher", "not a slug!"),
+        ],
+    )
+    def test_get_with_invalid_filter_is_invalid(self, client, search_url, field, value):
+        response = client.get(search_url, {field: value})
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.template_name == ["search/search.jinja"]
+        assert field in response.context_data["form"].errors
+        assert "search_made" not in response.context_data
+        assert "search_query" not in response.context_data
+        assert "directory_search" not in response.context_data
 
 
 class TestDatasetView:
@@ -220,3 +402,104 @@ class TestDatasetView:
         assert doc.datafiles[0].is_csv is True
         assert len(doc.docs) == 1
         assert doc.docs[0].name == "My Doc"
+
+    def test_get_with_many_results_paginates_directory_results(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(title=f"Rail {n}") for n in range(25)])
+
+        response = client.get(search_url, {"query": "rail", "page": "2"})
+
+        context = response.context_data
+        assert len(context["directory_search"].docs) == SECOND_PAGE_RESULTS
+        assert context["directory_search"].total == TOTAL_RESULTS
+        assert context["pagination"]["total_results"] == TOTAL_RESULTS
+        assert context["pagination"]["page"] == SECOND_PAGE
+
+    def test_get_with_page_past_the_end_redirects_to_last_page(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(title=f"Rail {n}") for n in range(25)])
+
+        response = client.get(search_url, {"query": "rail", "page": "9"})
+
+        assert response.status_code == HTTPStatus.FOUND
+        assert response["Location"] == f"{search_url}?query=rail&page=2"
+
+    def test_get_with_non_numeric_page_uses_first_page(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(title="Rail")])
+
+        response = client.get(search_url, {"query": "rail", "page": "abc"})
+
+        assert response.context_data["pagination"]["page"] == 1
+
+    def test_get_shows_collections_on_first_page_only(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [DatasetFactory(title=f"Rail {n}") for n in range(25)]
+            + [CollectionFactory(slug="rail-collection", collection="transport")],
+        )
+
+        first = client.get(search_url, {"query": "rail"})
+        second = client.get(search_url, {"query": "rail", "page": "2"})
+
+        assert [doc.slug for doc in first.context_data["collection_search"].docs] == ["rail-collection"]
+        assert second.context_data["collection_search"].docs == []
+
+
+class TestPreviewView:
+    @pytest.fixture
+    def mock_fetch_csv(self):
+        with patch("datagovuk.search.views.fetch_csv") as mock:
+            mock.return_value = [["name", "value"], ["a", "1"], ["b", "2"], ["c", "3"], ["d", "4"], ["e", "5"]]
+            yield mock
+
+    @staticmethod
+    def preview_url(slug, datafile_uuid):
+        return reverse("search:preview", kwargs={"slug": slug, "datafile_uuid": datafile_uuid})
+
+    def test_get_csv_datafile_previews_first_four_rows(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory(name="My CSV", url="https://example.com/my.csv")
+        opensearch_documents([DatasetFactory(slug="wanted", title="Wanted dataset", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.template_name == ["search/preview.jinja"]
+        mock_fetch_csv.assert_called_once_with("https://example.com/my.csv")
+        context = response.context_data
+        assert context["dataset"].title == "Wanted dataset"
+        assert context["datafile"].name == "My CSV"
+        assert context["back_link"] == reverse("search:dataset", kwargs={"slug": "wanted"})
+        assert context["preview_exists"] is True
+        assert context["preview_rows"] == 4  # noqa: PLR2004
+        assert [heading["text"] for heading in context["table_headings"]] == ["name", "value"]
+
+    def test_get_csv_datafile_without_content_has_no_preview(self, client, opensearch_documents, mock_fetch_csv):
+        mock_fetch_csv.return_value = []
+        resource = ResourceFactory()
+        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["preview_exists"] is False
+
+    def test_get_unknown_dataset_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory()
+        opensearch_documents([DatasetFactory(slug="other", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_get_unknown_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        opensearch_documents([DatasetFactory(slug="wanted")])
+
+        response = client.get(self.preview_url("wanted", "00000000-0000-0000-0000-000000000000"))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_get_non_csv_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory(format="PDF")
+        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+
+        response = client.get(self.preview_url("wanted", resource["uuid"]))
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+        mock_fetch_csv.assert_not_called()
