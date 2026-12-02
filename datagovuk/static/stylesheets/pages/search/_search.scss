@@ -212,6 +212,10 @@
   }
 }
 
+.datagovuk-search-filters .datagovuk-search-filters__skip-link:focus {
+  margin-bottom: 15px;
+}
+
 // Mobile: the filters are hidden behind a button (subnav.js). Without JavaScript the filters are always visible.
 .datagovuk-search-filters__button {
   width: 100%;

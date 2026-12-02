@@ -5,11 +5,19 @@ from django.urls import reverse
 from django.views.generic import TemplateView
 
 from datagovuk.core.utils import build_table_data
-from datagovuk.core.views import GETFormView
+from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
-from .opensearch import get_directory_document_by_slug, search_collections, search_directory
+from .opensearch import (
+    MAX_RESULT_WINDOW,
+    SearchResult,
+    get_directory_document_by_slug,
+    search_collections,
+    search_directory,
+)
 from .preview_utils import fetch_csv
+
+EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
 
 # Each group is (key, heading, facet names). A facet's name is also the query string parameter it sets.
 FACET_GROUPS = [
@@ -52,9 +60,10 @@ def _build_facet_groups(facets, params):
     return facet_groups
 
 
-class SearchView(GETFormView):
+class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
+    rows_per_page = 20
     # A request without parameters searches for everything, like ?query=
     force_form_bound = True
 
@@ -66,9 +75,26 @@ class SearchView(GETFormView):
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
-        directory_search = search_directory(query, filters=form.cleaned_data)
+        page = self._get_page()
+        directory_search = search_directory(
+            query,
+            filters=form.cleaned_data,
+            start=(page - 1) * self.rows_per_page,
+            rows=self.rows_per_page,
+        )
+        total = min(directory_search.total, MAX_RESULT_WINDOW)
+        redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
+        if redirect:
+            return redirect
+
         params = {name: value for name, value in self.request.GET.dict().items() if name not in form.errors}
         facet_groups = _build_facet_groups(directory_search.facets, params)
+        # Curated collections are only shown on the first page of results
+        collection_search = (
+            search_collections(query, filters=form.cleaned_data)
+            if page == 1
+            else SearchResult(response=EMPTY_RESPONSE, docs=[])
+        )
         context = self.get_context_data(
             search_made=True,
             search_query=query,
@@ -80,9 +106,21 @@ class SearchView(GETFormView):
                 if facet["selected"]
             ],
             directory_search=directory_search,
-            collection_search=search_collections(query, filters=form.cleaned_data),
+            collection_search=collection_search,
+            pagination=self.get_govuk_pagination(
+                page=page,
+                rows_per_page=self.rows_per_page,
+                total_results=total,
+            ),
         )
         return self.render_to_response(context)
+
+    def _get_page(self):
+        try:
+            page = int(self.request.GET.get("page", 1))
+        except ValueError:
+            page = 1
+        return max(1, min(page, MAX_RESULT_WINDOW // self.rows_per_page))
 
 
 class DatasetView(TemplateView):

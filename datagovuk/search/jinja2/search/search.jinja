@@ -7,7 +7,7 @@
 
 {% block extra_head %}
   {% if pagination and pagination.page > 1 %}<meta name="robots" content="noindex, follow" />{% endif %}
-  {% if search_made and not search_term and not selected_filters %}
+  {% if search_made and not search_term and not selected_filters and pagination.page == 1 %}
     <link rel="canonical" href="{{ request.build_absolute_uri(url('search:search') ) }}" />
   {% endif %}
 {% endblock extra_head %}
@@ -66,6 +66,9 @@
               aria-controls="datagovuk-search-filters-panel"
               aria-expanded="true">Filters</button>
       <div id="datagovuk-search-filters-panel" class="datagovuk-search-filters__panel" data-subnav-panel>
+        <a href="#datagovuk-search-results"
+           class="govuk-skip-link datagovuk-skip-link datagovuk-search-filters__skip-link"
+           data-module="govuk-skip-link">Skip to results</a>
         <h2 class="govuk-visually-hidden">Filters</h2>
         {% for facet_group in facet_groups %}
           <div class="datagovuk-search-facets-group" data-facet-group>
@@ -119,7 +122,7 @@
       </div>
     </div>
 
-    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
+    <div id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column">
       {% if search_made %}
         {% if collection_search.total > 0 %}
           <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
@@ -138,6 +141,13 @@
           <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
         {% endif %}
         {% if directory_search.total > 0 %}
+          <div class="govuk-body datagovuk-body datagovuk-search__results-count">
+            {% if pagination.first_result_in_page != 1 %}
+              {{ pagination.first_result_in_page|intcomma }} to {{ pagination.last_result_in_page|intcomma }} of {{ pagination.total_results|intcomma }} result{{ "s" if pagination.total_results > 1 else "" }}
+            {% else %}
+              {{ pagination.total_results|intcomma }} result{{ "s" if pagination.total_results > 1 else "" }}
+            {% endif %}
+          </div>
           <ul class="datagovuk-search-results">
             {% for doc in directory_search.docs %}
               <li class="datagovuk-search-results__item">
@@ -157,6 +167,14 @@
               </li>
             {% endfor %}
           </ul>
+          {% if pagination.pages %}
+            {{ govukPagination({
+                        "items": pagination.pages["items"],
+                        "previous": pagination.pages.previous,
+                        "next": pagination.pages.next,
+                        "classes": "datagovuk-pagination",
+                        }) }}
+          {% endif %}
           {% with dataset=true %}
             {% include "includes/feedback.jinja" %}
           {% endwith %}
