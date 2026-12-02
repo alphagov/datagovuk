@@ -1,17 +1,22 @@
 {% extends "search/base.jinja" %}
 
 {% set search_term = (search_query or "") | trim %}
-{% set page_title = search_term ~ " - Search" if search_term else "Search" %}
+{% set query_error = form.errors.query %}
+{% set page_title = ("Error: " if query_error else "") ~ (search_term ~ " - Search" if search_term else "Search") %}
 {# How many facets each group shows before the rest go behind "Show more" #}
 {% set visible_facet_count = 4 %}
 
 {% block extra_head %}
   {% if pagination and pagination.page > 1 %}<meta name="robots" content="noindex, follow" />{% endif %}
+  {% if search_made and not search_term and not selected_filters %}
+    <link rel="canonical" href="{{ request.build_absolute_uri(url('search:search') ) }}" />
+  {% endif %}
 {% endblock extra_head %}
 {% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
 {% from "govuk_frontend_jinja/components/select/macro.html" import govukSelect -%}
 {% from "govuk_frontend_jinja/components/checkboxes/macro.html" import govukCheckboxes -%}
 {% from "govuk_frontend_jinja/components/pagination/macro.html" import govukPagination -%}
+{% from "govuk_frontend_jinja/components/error-summary/macro.html" import govukErrorSummary -%}
 
 {% macro facet_item(facet, group_key) -%}
   {% set link_modifier = " datagovuk-search-facets__link--uppercase" if group_key == "format" else "" %}
@@ -32,6 +37,14 @@
 {%- endmacro %}
 
 {% block search_main %}
+  {% if query_error %}
+    {{ govukErrorSummary({
+        "titleText": "There is a problem",
+        "descriptionText": "Try using fewer or more specific words.",
+        "errorList": [{"text": query_error[0], "href": "#datagovuk-header-search"}],
+        "classes": "datagovuk-error-summary"
+        }) }}
+  {% endif %}
   {% if selected_filters %}
     <ul class="datagovuk-selected-filters" aria-label="Selected filters">
       {% for filter in selected_filters %}

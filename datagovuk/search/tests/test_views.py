@@ -15,19 +15,6 @@ def search_url():
 
 
 class TestSearchView:
-    def test_get_without_parameters_does_not_search(self, client, search_url, opensearch_documents):
-        opensearch_documents([DatasetFactory()])
-
-        response = client.get(search_url)
-
-        assert response.status_code == HTTPStatus.OK
-        assert response.template_name == ["search/search.jinja"]
-        assert not response.context_data["form"].is_bound
-        assert "search_made" not in response.context_data
-        assert "search_query" not in response.context_data
-        assert "directory_search" not in response.context_data
-        assert "collection_search" not in response.context_data
-
     def test_get_with_query_searches_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
             [
@@ -103,8 +90,8 @@ class TestSearchView:
 
         assert response.context_data["selected_filters"] == []
 
-    @pytest.mark.parametrize("query", ["", "   "])
-    def test_get_with_blank_query_matches_all(self, client, search_url, opensearch_documents, query):
+    @pytest.mark.parametrize("params", [{}, {"query": ""}, {"query": "   "}])
+    def test_get_without_query_matches_all(self, client, search_url, opensearch_documents, params):
         opensearch_documents(
             [
                 DatasetFactory(slug="anything"),
@@ -112,7 +99,7 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, {"query": query})
+        response = client.get(search_url, params)
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
@@ -160,7 +147,7 @@ class TestSearchView:
 
         assert response.status_code == HTTPStatus.OK
         assert response.template_name == ["search/search.jinja"]
-        assert "query" in response.context_data["form"].errors
+        assert response.context_data["form"].errors["query"] == ["Search must be 256 characters or fewer"]
         assert "search_made" not in response.context_data
         assert "search_query" not in response.context_data
         assert "directory_search" not in response.context_data
