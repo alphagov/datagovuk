@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import boto3
+from cache_memoize import cache_memoize
 from django.conf import settings
 from opensearchpy import AWSV4SignerAuth, OpenSearch, Q, RequestsHttpConnection, Search
 from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
@@ -297,6 +298,32 @@ def search_directory(query, filters=None, start=0, rows=20):
     raw_response = response.to_dict()
     documents = [Dataset(**hit["_source"]) for hit in raw_response["hits"]["hits"]]
     return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
+
+
+@cache_memoize(10 * 60)
+def get_organisation_slugs_by_name():
+    # `organisations` isn't a nested field, so aggregating over name and slug together would pair every name with
+    # every slug on datasets with several organisations. Instead, take the name from one dataset per slug.
+    client = get_opensearch_client()
+    response = client.search(
+        index=settings.OPENSEARCH_DATASETS_INDEX,
+        body={
+            "size": 0,
+            "aggs": {
+                "organisations": {
+                    "terms": {"field": "organisations.slug", "size": 10000},
+                    "aggs": {"dataset": {"top_hits": {"size": 1, "_source": ["organisations"]}}},
+                },
+            },
+        },
+    )
+    slugs_by_name = {}
+    for bucket in response["aggregations"]["organisations"]["buckets"]:
+        dataset = bucket["dataset"]["hits"]["hits"][0]["_source"]
+        for organisation in dataset["organisations"]:
+            if organisation["slug"] == bucket["key"]:
+                slugs_by_name[organisation["name"]] = organisation["slug"]
+    return slugs_by_name
 
 
 def get_directory_document_by_slug(slug):

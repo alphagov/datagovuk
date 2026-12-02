@@ -1,6 +1,7 @@
 import importlib
 
 import pytest
+from django.core.cache import cache
 from django.urls import clear_url_caches
 from opensearchpy import helpers
 
@@ -27,6 +28,11 @@ def set_search_v2_flag(settings):
 @pytest.fixture(autouse=True)
 def search_v2_flag_enabled(set_search_v2_flag):
     set_search_v2_flag(enabled=True)
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    cache.clear()
 
 
 @pytest.fixture(scope="session")
