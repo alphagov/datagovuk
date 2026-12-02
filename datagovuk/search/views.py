@@ -4,11 +4,17 @@ from django.http import Http404
 from django.urls import reverse
 from django.views.generic import TemplateView
 
-from datagovuk.core.utils import build_table_data
+from datagovuk.core.utils import build_table_data, capture_message
 from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
-from .opensearch import SearchResult, get_directory_document_by_slug, search_collections, search_directory
+from .opensearch import (
+    MAX_RESULT_WINDOW,
+    SearchResult,
+    get_directory_document_by_slug,
+    search_collections,
+    search_directory,
+)
 from .preview_utils import fetch_csv
 
 EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
@@ -58,9 +64,6 @@ class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
-    # OpenSearch refuses to return results beyond from + size = index.max_result_window (10,000 by default).
-    # This must not exceed that index setting, which needs raising above the number of datasets.
-    max_result_window = 100_000
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
@@ -71,7 +74,11 @@ class SearchView(GETFormView, PaginationMixin):
             start=(page - 1) * self.rows_per_page,
             rows=self.rows_per_page,
         )
-        total = min(directory_search.total, self.max_result_window)
+        if directory_search.total > MAX_RESULT_WINDOW:
+            capture_message(
+                f"Total datasets results {directory_search.total} went over max_result_window {MAX_RESULT_WINDOW}.",
+            )
+        total = min(directory_search.total, MAX_RESULT_WINDOW)
         redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
         if redirect:
             return redirect
@@ -108,7 +115,7 @@ class SearchView(GETFormView, PaginationMixin):
             page = int(self.request.GET.get("page", 1))
         except ValueError:
             page = 1
-        return max(1, min(page, self.max_result_window // self.rows_per_page))
+        return max(1, min(page, MAX_RESULT_WINDOW // self.rows_per_page))
 
 
 class DatasetView(TemplateView):

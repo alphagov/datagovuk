@@ -422,6 +422,37 @@ class TestDatasetView:
         assert response.status_code == HTTPStatus.FOUND
         assert response["Location"] == f"{search_url}?query=rail&page=2"
 
+    def test_get_with_results_over_max_result_window_captures_message_and_clips_pagination(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+        monkeypatch,
+    ):
+        opensearch_documents([DatasetFactory(title=f"Rail {n}") for n in range(25)])
+        monkeypatch.setattr("datagovuk.search.views.MAX_RESULT_WINDOW", 20)
+
+        with patch("datagovuk.search.views.capture_message") as mock_capture_message:
+            response = client.get(search_url, {"query": "rail"})
+
+        mock_capture_message.assert_called_once_with(
+            f"Total datasets results {TOTAL_RESULTS} went over max_result_window 20.",
+        )
+        assert response.context_data["pagination"]["total_results"] == 20  # noqa: PLR2004
+
+    def test_get_with_results_within_max_result_window_does_not_capture_message(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        opensearch_documents([DatasetFactory(title="Rail")])
+
+        with patch("datagovuk.search.views.capture_message") as mock_capture_message:
+            client.get(search_url, {"query": "rail"})
+
+        mock_capture_message.assert_not_called()
+
     def test_get_with_non_numeric_page_uses_first_page(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory(title="Rail")])
 
