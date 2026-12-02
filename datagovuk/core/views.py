@@ -2,7 +2,7 @@ import math
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
-from django.http import HttpResponse, HttpResponseServerError
+from django.http import HttpResponse, HttpResponseRedirect, HttpResponseServerError
 from django.template import loader
 from django.views.decorators.csrf import requires_csrf_token
 from django.views.generic import TemplateView, View
@@ -55,6 +55,15 @@ class PaginationMixin:
         query_params = self.request.GET.copy()
         query_params["page"] = page_num
         return f"{self.request.path}?{query_params.urlencode()}"
+
+    def get_last_page_redirect(self, page: int, rows_per_page: int, total_results: int) -> HttpResponseRedirect | None:
+        """
+        Returns a redirect to the last page of results if `page` is beyond it, otherwise None.
+        """
+        last_page = max(1, math.ceil(total_results / rows_per_page))
+        if page <= last_page:
+            return None
+        return HttpResponseRedirect(self.build_page_url(last_page))
 
     def get_page_sequence(self, page: int, total_pages: int) -> list:
         show_all_pages = total_pages < self.SHOW_ALL_PAGES_THRESHOLD
