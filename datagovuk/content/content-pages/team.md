@@ -7,9 +7,10 @@ The National Data Library team at the Government Digital Service (GDS) is transf
 If you want to contact the team, please complete our [feedback form](https://forms.office.com/e/9V26PNFQaR) or, if you work in government, get in touch via our Slack channel: [#datagovuk](https://ukgovernmentdigital.slack.com/archives/C037J3GTE4T).
 
 ## Team members
-Abdirizak Obsiye – Senior Developer
 
 Adam Shimali – Technical Architect
+
+Adrian Adamson – Junior Frontend Developer
 
 Amar Puttana – Site Reliability Engineer
 
@@ -27,6 +28,12 @@ Joe Lanman – Senior Designer
 
 Ken Tsang – Lead Developer
 
+Kita De Souza – User Researcher
+
 Samuel Akintunde – Interaction Designer
 
-Serkan Bay – User Researcher
+## Previous members
+
+Abdirizak Obsiye
+
+Serkan Bay
