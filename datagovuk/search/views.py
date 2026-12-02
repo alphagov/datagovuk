@@ -1,7 +1,6 @@
-import math
 from urllib.parse import urlencode
 
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404
 from django.urls import reverse
 from django.views.generic import TemplateView
 
@@ -73,11 +72,9 @@ class SearchView(GETFormView, PaginationMixin):
             rows=self.rows_per_page,
         )
         total = min(directory_search.total, self.max_result_window)
-        last_page = max(1, math.ceil(total / self.rows_per_page))
-        if page > last_page:
-            params = self.request.GET.copy()
-            params["page"] = last_page
-            return HttpResponseRedirect(f"{self.request.path}?{params.urlencode()}")
+        redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
+        if redirect:
+            return redirect
 
         facet_groups = _build_facet_groups(directory_search.facets, self.request.GET.dict())
         # Curated collections are only shown on the first page of results
