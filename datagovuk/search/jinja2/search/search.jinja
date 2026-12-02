@@ -32,6 +32,10 @@
 {%- endmacro %}
 
 {% block search_main %}
+  {# The filters come before the results, so keyboard and screen reader users can jump past them, e.g. after changing page #}
+  {% if search_made and directory_search.total > 0 %}
+    <a href="#search-results" class="govuk-skip-link datagovuk-skip-link" data-module="govuk-skip-link">Skip to results</a>
+  {% endif %}
   {% if selected_filters %}
     <ul class="datagovuk-selected-filters" aria-label="Selected filters">
       {% for filter in selected_filters %}
@@ -127,7 +131,7 @@
           <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
         {% endif %}
         {% if directory_search.total > 0 %}
-          <div class="govuk-body datagovuk-body datagovuk-search__results-count">
+          <div id="search-results" class="govuk-body datagovuk-body datagovuk-search__results-count">
             {% if pagination.first_result_in_page != 1 %}
               {{ pagination.first_result_in_page|intcomma }} to {{ pagination.last_result_in_page|intcomma }} of {{ pagination.total_results|intcomma }} result{{ "s" if pagination.total_results > 1 else "" }}
             {% else %}
