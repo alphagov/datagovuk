@@ -18,15 +18,6 @@ def capture_exception(exception, *, send_to_sentry=True):
         sentry_sdk.capture_exception(exception)
 
 
-def capture_message(message, *, level="warning", send_to_sentry=True):
-    logger.log(logging.getLevelName(level.upper()), message)
-    if not send_to_sentry:
-        return
-    is_sentry_initialised = bool(sentry_sdk.get_client().dsn)
-    if is_sentry_initialised:
-        sentry_sdk.capture_message(message, level=level)
-
-
 def build_table_data(headers, rows):
     table_rows = [
         [

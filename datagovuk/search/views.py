@@ -4,7 +4,7 @@ from django.http import Http404
 from django.urls import reverse
 from django.views.generic import TemplateView
 
-from datagovuk.core.utils import build_table_data, capture_message
+from datagovuk.core.utils import build_table_data
 from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
@@ -74,10 +74,6 @@ class SearchView(GETFormView, PaginationMixin):
             start=(page - 1) * self.rows_per_page,
             rows=self.rows_per_page,
         )
-        if directory_search.total > MAX_RESULT_WINDOW:
-            capture_message(
-                f"Total datasets results {directory_search.total} went over max_result_window {MAX_RESULT_WINDOW}.",
-            )
         total = min(directory_search.total, MAX_RESULT_WINDOW)
         redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
         if redirect:

@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from datagovuk.core.utils import build_table_data, capture_exception, capture_message, get_image_size, is_numeric
+from datagovuk.core.utils import build_table_data, capture_exception, get_image_size, is_numeric
 
 
 def test_capture_exception_sentry_not_initialised(caplog):
@@ -37,34 +37,6 @@ def test_capture_exception_with_sentry(caplog, monkeypatch):
     capture_exception(exception)
     mocked_capture_exception.assert_called_once()
     mocked_capture_exception.assert_called_with(exception)
-
-
-def test_capture_message_sentry_not_initialised(caplog):
-    with caplog.at_level(logging.DEBUG):
-        capture_message("My message")
-    log_record = caplog.records[-1]
-    assert log_record.message == "My message"
-    assert log_record.levelno == logging.WARNING
-
-
-def test_capture_message_sentry_suppressed(caplog, monkeypatch):
-    mocked_capture_message = MagicMock()
-    monkeypatch.setattr("datagovuk.core.utils.sentry_sdk.capture_message", mocked_capture_message)
-    with caplog.at_level(logging.DEBUG):
-        capture_message("My message", send_to_sentry=False)
-    assert caplog.records[-1].message == "My message"
-    mocked_capture_message.assert_not_called()
-
-
-def test_capture_message_with_sentry(monkeypatch):
-    class MockedClient:
-        dsn = True
-
-    monkeypatch.setattr("datagovuk.core.utils.sentry_sdk.get_client", lambda: MockedClient)
-    mocked_capture_message = MagicMock()
-    monkeypatch.setattr("datagovuk.core.utils.sentry_sdk.capture_message", mocked_capture_message)
-    capture_message("My message")
-    mocked_capture_message.assert_called_once_with("My message", level="warning")
 
 
 def test_is_numeric_integer_string_is_numeric():
