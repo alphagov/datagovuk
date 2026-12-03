@@ -21,3 +21,23 @@ services:
       - django
     volumes:
       - ./pentest:/zap/wrk:rw
+  locust:
+    build:
+      context: .
+      dockerfile: ./docker/load-tests/Dockerfile
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./tests/load-tests:/mnt/locust
+    working_dir: /mnt/locust
+    entrypoint:
+      - watchmedo
+      - auto-restart
+      - --directory=/mnt/locust
+      - --pattern=*.py
+      - --recursive
+      - --
+      - locust
+      - -f
+      - /mnt/locust/locustfile.py
+      - --host=http://django:8000
