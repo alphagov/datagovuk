@@ -489,6 +489,53 @@ class TestSearchView:
             {"key": "publisher", "label": "Ordnance Survey", "url": "?query=rail"},
         ]
 
+    def test_get_with_publisher_name_filters_by_matching_organisation_slug(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="os", name="Ordnance Survey")]),
+                DatasetFactory(slug="other", organisations=[OrganisationFactory(slug="other", name="Other")]),
+            ],
+        )
+
+        response = client.get(search_url, {"publisher": "Ordnance Survey"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
+
+    def test_get_with_unknown_publisher_name_is_invalid(self, client, search_url, opensearch_documents):
+        opensearch_documents(
+            [DatasetFactory(organisations=[OrganisationFactory(slug="ordnance-survey", name="Ordnance Survey")])],
+        )
+
+        response = client.get(search_url, {"publisher": "Unknown Publisher"})
+
+        assert response.status_code == HTTPStatus.OK
+        assert "publisher" in response.context_data["form"].errors
+        assert "directory_search" not in response.context_data
+
+    def test_get_with_publisher_slug_does_not_look_up_organisation_names(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+        monkeypatch,
+    ):
+        def fail():
+            msg = "Organisation names should not be looked up for a slug"
+            raise AssertionError(msg)
+
+        monkeypatch.setattr("datagovuk.search.views.get_organisation_slugs_by_name", fail)
+        opensearch_documents([DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="os")])])
+
+        response = client.get(search_url, {"publisher": "os"})
+
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
+
 
 class TestDatasetView:
     def test_get_existing_dataset(self, client, opensearch_documents):

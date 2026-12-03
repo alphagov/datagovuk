@@ -5,7 +5,7 @@ from django.urls import reverse
 from django.utils.text import slugify
 from django.views.generic import TemplateView
 
-from datagovuk.core.utils import build_table_data
+from datagovuk.core.utils import build_table_data, is_slug
 from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
@@ -13,6 +13,7 @@ from .opensearch import (
     MAX_RESULT_WINDOW,
     SearchResult,
     get_directory_document_by_slug,
+    get_organisation_slugs_by_name,
     search_collections,
     search_directory,
 )
@@ -99,21 +100,19 @@ class SearchView(GETFormView, PaginationMixin):
                 get_params[new_param] = get_params[legacy_param]
         request.GET = get_params
 
+    def _translate_directory_publisher(self, publisher_name):
+        organisation_slugs_by_name = get_organisation_slugs_by_name()
+        return organisation_slugs_by_name.get(publisher_name, publisher_name)
+
     def _translate_directory_params(self, request):
         """
         Translate GET params from directory app (solr-based search).
         """
-        params_to_slugify = [
-            "publisher",
-            "topic",
-            "format",
-        ]
         get_params = request.GET.copy()
-        for param in params_to_slugify:
-            is_param_set = get_params.get(param)
-            if not is_param_set:
-                continue
-            get_params[param] = slugify(get_params[param])
+        if "topic" in get_params:
+            get_params["topic"] = slugify(get_params["topic"])
+        if "publisher" in get_params and not is_slug(get_params["publisher"]):
+            get_params["publisher"] = self._translate_directory_publisher(get_params["publisher"])
         request.GET = get_params
 
     def get(self, request, *args, **kwargs):
