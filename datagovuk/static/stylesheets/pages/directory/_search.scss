@@ -122,24 +122,21 @@
       background-color: $datagovuk-yellow;
     }
 
-    // The same chevron as the header menu buttons, drawn with borders and flipped while open.
-    // The 8px box plus 2px borders is a 10px square. Rotated 45° the chevron runs from the arm tips at the square's
-    // centre down to its point 5√2 ≈ 7px below, so what is drawn is centred 3.5px below the square's centre. Lift it
-    // by that to centre it in the select (and drop it when flipped).
+    // A chevron like the header menu buttons, flipped while open. It is an SVG image rather than borders on a sized
+    // box, as Safari does not size ::picker-icon boxes from width and height, which broke the border chevron into a
+    // lopsided tick. An image has its own intrinsic size, so it renders the same everywhere. It is a file rather than
+    // a data URI, as the CSP's img-src blocks data: URIs. The stroke is $datagovuk-black (#333333).
     &::picker-icon {
-      content: "";
+      content: url(static('images/icons/chevron-down.svg'));
       display: block;
       align-self: center;
-      width: 8px;
-      height: 8px;
-      margin: 0 6px 0 10px;
-      border-right: 2px solid $datagovuk-black;
-      border-bottom: 2px solid $datagovuk-black;
-      transform: translateY(-2px) rotate(45deg);
+      flex-shrink: 0;
+      line-height: 0; // no line box around the image, or it sits on the baseline, below centre
+      margin: 0 4px 0 2px; // the browser puts its own gap between the text and the icon, so the left margin is small
     }
 
     &:open::picker-icon {
-      transform: translateY(3.5px) rotate(225deg);
+      transform: rotate(180deg);
     }
 
     // The dropdown matches the autocomplete menu
