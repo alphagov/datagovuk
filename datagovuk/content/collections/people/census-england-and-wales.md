@@ -5,7 +5,7 @@ websites:
   - url: https://www.ons.gov.uk/census
     link-text: ONS Census
   - url: https://www.nomisweb.co.uk/sources/census
-    link-text: Nomis Census 
+    link-text: Nomis Census
 api:
   - url: https://developer.ons.gov.uk/
     link-text: ONS API
@@ -14,7 +14,7 @@ api:
 dataset:
   url: https://www.ons.gov.uk/datasets/create
   link-text: ONS custom dataset
- 
+
 page-last-reviewed: "2026-12-04"
 
 visualisation-data:
