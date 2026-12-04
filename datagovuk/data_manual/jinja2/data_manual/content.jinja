@@ -6,8 +6,8 @@
 
 {% block content %}
   <div class="govuk-width-container datagovuk-width-container govuk-!-margin-bottom-6">
-    <div class="govuk-grid-row">
-      <div class="govuk-grid-column-one-third govuk-!-margin-bottom-6">
+    <div class="govuk-grid-row datagovuk-grid-row">
+      <div class="govuk-grid-column-one-third datagovuk-grid-column govuk-!-margin-bottom-6">
 
         {% set extra_section_nav %}
           <div class="datagovuk-data-manual-card datagovuk-data-manual-card--borderless">
@@ -35,7 +35,7 @@
         {{ section_navigation(side_nav_items, extra_section_nav) }}
 
       </div>
-      <div class="govuk-grid-column-two-thirds">
+      <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
         <div class="datagovuk-data-manual-content govuk-!-margin-bottom-9">{{ content|safe }}</div>
         {% include "includes/feedback.jinja" %}
       </div>

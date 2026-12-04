@@ -4,8 +4,8 @@
 {% set page_title = datafile.name %}
 
 {% block search_main %}
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
 
       <a href="{{ back_link }}" class="govuk-back-link govuk-link datagovuk-link govuk-!-margin-bottom-4">Back to dataset</a>
 
@@ -33,7 +33,7 @@
     </div>
 
     {% if preview_exists %}
-      <div class="govuk-grid-column-full govuk-!-margin-bottom-8 datagovuk-preview">
+      <div class="govuk-grid-column-full datagovuk-grid-column govuk-!-margin-bottom-8 datagovuk-preview">
         {% with table_header_classes="datagovuk-preview-table__header" %}
           {% include "includes/table.jinja" %}
         {% endwith %}

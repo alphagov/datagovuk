@@ -26,11 +26,11 @@
   </div>
 
   <div class="govuk-width-container datagovuk-width-container">
-    <div class="govuk-grid-row">
+    <div class="govuk-grid-row datagovuk-grid-row">
 
-      <div class="govuk-grid-column-one-third">{{ section_navigation(collection_pages) }}</div>
+      <div class="govuk-grid-column-one-third datagovuk-grid-column">{{ section_navigation(collection_pages) }}</div>
 
-      <div class="govuk-grid-column-two-thirds">
+      <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
 
         <h1 class="govuk-heading-l datagovuk-heading-l">{{ title }}</h1>
 
@@ -43,9 +43,9 @@
             <h2 class="govuk-heading-m datagovuk-heading-m">{{ visualisation.title }}</h2>
 
             {% if visualisation.type == "bar" %}
-              <div class="govuk-grid-row bar-chart">{{ visualisation.visualisation|safe }}</div>
+              <div class="govuk-grid-row datagovuk-grid-row bar-chart">{{ visualisation.visualisation|safe }}</div>
             {% elif visualisation.type == "line" %}
-              <div class="govuk-grid-row line-chart">{{ visualisation.visualisation|safe }}</div>
+              <div class="govuk-grid-row datagovuk-grid-row line-chart">{{ visualisation.visualisation|safe }}</div>
             {% elif visualisation.type == "headline" %}
               <div class="datagovuk-headline__columns">{{ visualisation.visualisation|safe }}</div>
             {% endif %}
