@@ -1,5 +1,5 @@
 ---
-title: UK unemployment
+title: Unemployment
 
 websites:
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment
