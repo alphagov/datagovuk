@@ -7,8 +7,8 @@
 {% block content %}
   <div class="govuk-width-container datagovuk-width-container">
     <section class="govuk-!-margin-bottom-6">
-      <div class="govuk-grid-row">
-        <nav class="govuk-grid-column-full" aria-label="Data manual sections">
+      <div class="govuk-grid-row datagovuk-grid-row">
+        <nav class="govuk-grid-column-full datagovuk-grid-column" aria-label="Data manual sections">
           <ul class="datagovuk-gridlist">
             {% for item in data_manual_items %}
               <li class="datagovuk-gridlist__item">
@@ -24,15 +24,15 @@
     </section>
 
     <section class="govuk-!-margin-bottom-9">
-      <div class="govuk-grid-row">
-        <div class="govuk-grid-column-two-thirds">{% include "includes/feedback.jinja" %}</div>
+      <div class="govuk-grid-row datagovuk-grid-row">
+        <div class="govuk-grid-column-two-thirds datagovuk-grid-column">{% include "includes/feedback.jinja" %}</div>
       </div>
     </section>
 
     <section class="govuk-!-margin-bottom-9">
-      <div class="govuk-grid-row">
+      <div class="govuk-grid-row datagovuk-grid-row">
 
-        <div class="govuk-grid-column-one-half">
+        <div class="govuk-grid-column-one-half datagovuk-grid-column">
           <div class="datagovuk-data-manual-card">
             <img src="{{ static('images/icons/form.svg') }}" class="datagovuk-data-manual-card__icon" alt="" />
             <h2 class="govuk-body datagovuk-body">
@@ -44,7 +44,7 @@
           </div>
         </div>
 
-        <div class="govuk-grid-column-one-half">
+        <div class="govuk-grid-column-one-half datagovuk-grid-column">
           <div class="datagovuk-data-manual-card datagovuk-data-manual-card--secondary">
             <img src="{{ static('images/icons/community.svg') }}" class="datagovuk-data-manual-card__icon" alt="" />
             <h2 class="govuk-body datagovuk-body">

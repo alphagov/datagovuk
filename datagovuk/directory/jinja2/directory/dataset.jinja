@@ -54,16 +54,16 @@
 {% endblock extra_head %}
 
 {% block search_main %}
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds-from-desktop">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-two-thirds-from-desktop datagovuk-grid-column">
       {% set title_class = "datagovuk-heading-xl--small" if doc.title|length > 100 else "" %}
       <h1 class="govuk-heading-xl datagovuk-heading-xl govuk-!-margin-bottom-6 {{ title_class }}" property="dc:title">
         {{ doc.title }}
       </h1>
     </div>
   </div>
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
       {% set licence_html %}
         <span property="dc:rights">
           {% if doc.licence_title and doc.licence_url %}
@@ -124,7 +124,7 @@
         }) }}
       </section>
     </div>
-    <div class="govuk-grid-column-one-third">
+    <div class="govuk-grid-column-one-third datagovuk-grid-column">
       <section class="datagovuk-more-from-publisher">
         <div class="datagovuk-card">
           <h2 class="govuk-body datagovuk-body">More from this publisher</h2>
@@ -140,8 +140,8 @@
       </section>
     </div>
   </div>
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-full">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-full datagovuk-grid-column">
       <section class="govuk-!-margin-bottom-8">
         <h2 class="govuk-heading-m datagovuk-heading-m">Data links</h2>
         {% if doc.datafiles %}
@@ -193,8 +193,8 @@
       </section>
     </div>
   </div>
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
       <section class="govuk-!-margin-bottom-8">
         {% with dataset=true %}
           {% include "includes/feedback.jinja" %}
@@ -203,8 +203,8 @@
     </div>
   </div>
   {% if doc.additional_information %}
-    <div class="govuk-grid-row">
-      <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-row datagovuk-grid-row">
+      <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
 
         {% with additional_information=doc.additional_information %}
           {% include "directory/includes/additional_information.jinja" %}
@@ -213,16 +213,16 @@
     </div>
   {% endif %}
   {% if doc.docs %}
-    <div class="govuk-grid-row">
-      <div class="govuk-grid-column-full">
+    <div class="govuk-grid-row datagovuk-grid-row">
+      <div class="govuk-grid-column-full datagovuk-grid-column">
         {% with supporting_documents=doc.docs %}
           {% include "directory/includes/supporting_documents.jinja" %}
         {% endwith %}
       </div>
     </div>
   {% endif %}
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-two-thirds">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
 
       {% if doc.contact_email or doc.foi_email or doc.foi_web %}
         <section class="contact govuk-!-margin-bottom-8">

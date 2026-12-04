@@ -11,8 +11,8 @@
 {% from "govuk_frontend_jinja/components/pagination/macro.html" import govukPagination -%}
 
 {% block search_main %}
-  <div class="govuk-grid-row">
-    <div class="govuk-grid-column-one-third">
+  <div class="govuk-grid-row datagovuk-grid-row">
+    <div class="govuk-grid-column-one-third datagovuk-grid-column">
       <h2 class="govuk-body datagovuk-body datagovuk-body-uppercase datagovuk-search-filters-heading">Filters</h2>
       {# djlint:off #}
       {{ govukSelect({
@@ -71,7 +71,7 @@
       {{ govukButton({"text": "Apply filters", "classes": "datagovuk-button datagovuk-button--secondary"}) }}
     </div>
 
-    <div class="govuk-grid-column-two-thirds">
+    <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
       {% if search_made %}
         {% if results.hits > 0 %}
           <div class="datagovuk-search__results-header">
