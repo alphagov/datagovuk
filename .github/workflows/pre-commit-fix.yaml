@@ -1,0 +1,43 @@
+name: pre-commit-fix
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  pre-commit:
+    # Skip fork PRs because GITHUB_TOKEN lacks write permissions on forks
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run pre-commit
+        uses: pre-commit/action@v3.0.1
+        continue-on-error: true
+
+      - name: Commit and push auto-fixes
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Apply pre-commit auto-fixes"
+
+      - name: Fail if unfixable hooks failed
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Uncommitted changes remain."
+            exit 1
+          fi
+          pre-commit run --all-files
