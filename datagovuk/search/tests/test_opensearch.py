@@ -10,6 +10,7 @@ from datagovuk.search.opensearch import (
     Resource,
     get_directory_document_by_slug,
     get_opensearch_client,
+    get_organisation_slugs_by_name,
     search_collections,
     search_directory,
 )
@@ -900,3 +901,50 @@ def test_get_directory_document_by_slug_with_invalid_document_raises(opensearch_
 
     with pytest.raises(ValidationError):
         get_directory_document_by_slug("wanted")
+
+
+def test_get_organisation_slugs_by_name_returns_all_organisations(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(organisations=[OrganisationFactory(name="First", slug="first")]),
+            DatasetFactory(
+                organisations=[
+                    OrganisationFactory(name="Second", slug="second"),
+                    OrganisationFactory(name="Third", slug="third"),
+                ],
+            ),
+        ],
+    )
+
+    assert get_organisation_slugs_by_name() == {"First": "first", "Second": "second", "Third": "third"}
+
+
+def test_get_organisation_slugs_by_name_deduplicates_organisations_across_datasets(opensearch_documents):
+    organisation = OrganisationFactory(name="Shared", slug="shared")
+    opensearch_documents([DatasetFactory(organisations=[organisation]), DatasetFactory(organisations=[organisation])])
+
+    assert get_organisation_slugs_by_name() == {"Shared": "shared"}
+
+
+def test_get_organisation_slugs_by_name_ignores_collection_organisations(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(organisations=[OrganisationFactory(name="Dataset org", slug="dataset-org")]),
+            CollectionFactory(organisations=[OrganisationFactory(name="Collection org", slug="collection-org")]),
+        ],
+    )
+
+    assert get_organisation_slugs_by_name() == {"Dataset org": "dataset-org"}
+
+
+def test_get_organisation_slugs_by_name_with_empty_index_returns_empty_dict(opensearch_documents):
+    assert get_organisation_slugs_by_name() == {}
+
+
+def test_get_organisation_slugs_by_name_is_cached(opensearch_documents):
+    opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="First", slug="first")])])
+    get_organisation_slugs_by_name()
+
+    opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="Second", slug="second")])])
+
+    assert get_organisation_slugs_by_name() == {"First": "first"}

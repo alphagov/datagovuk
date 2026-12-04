@@ -4,7 +4,9 @@ from functools import cache
 
 import sentry_sdk
 from django.contrib.staticfiles import finders
+from django.core.exceptions import ValidationError
 from django.core.files.images import get_image_dimensions
+from django.core.validators import validate_slug
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,16 @@ def is_numeric(value):
             re.VERBOSE,
         ).match(str(value)),
     )
+
+
+def is_slug(value):
+    if not isinstance(value, str):
+        return False
+    try:
+        validate_slug(value)
+        return True
+    except ValidationError:
+        return False
 
 
 @cache

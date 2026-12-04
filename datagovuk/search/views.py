@@ -2,9 +2,10 @@ from urllib.parse import urlencode
 
 from django.http import Http404
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.generic import TemplateView
 
-from datagovuk.core.utils import build_table_data
+from datagovuk.core.utils import build_table_data, is_slug
 from datagovuk.core.views import GETFormView, PaginationMixin
 
 from .forms import SearchForm
@@ -12,6 +13,7 @@ from .opensearch import (
     MAX_RESULT_WINDOW,
     SearchResult,
     get_directory_document_by_slug,
+    get_organisation_slugs_by_name,
     search_collections,
     search_directory,
 )
@@ -68,6 +70,47 @@ class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
+
+    def _translate_legacy_params(self, request):
+        """
+        Translate GET params from prior to Rails-based find.
+        """
+        legacy_params = {
+            "q": "query",
+            "filters[publisher]": "publisher",
+            "filters[topic]": "topic",
+            "filters[format]": "format",
+            "filters[licence_code]": "open_government_licence_only",
+        }
+        get_params = request.GET.copy()
+        for legacy_param, new_param in legacy_params.items():
+            is_new_param_set = get_params.get(new_param)
+            if is_new_param_set:
+                continue
+            is_legacy_param_set = get_params.get(legacy_param)
+            if is_legacy_param_set:
+                get_params[new_param] = get_params[legacy_param]
+        request.GET = get_params
+
+    def _translate_directory_publisher(self, publisher_name):
+        organisation_slugs_by_name = get_organisation_slugs_by_name()
+        return organisation_slugs_by_name.get(publisher_name, publisher_name)
+
+    def _translate_directory_params(self, request):
+        """
+        Translate GET params from directory app (solr-based search).
+        """
+        get_params = request.GET.copy()
+        if "topic" in get_params:
+            get_params["topic"] = slugify(get_params["topic"])
+        if "publisher" in get_params and not is_slug(get_params["publisher"]):
+            get_params["publisher"] = self._translate_directory_publisher(get_params["publisher"])
+        request.GET = get_params
+
+    def get(self, request, *args, **kwargs):
+        self._translate_legacy_params(request)
+        self._translate_directory_params(request)
+        return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")

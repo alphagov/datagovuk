@@ -3,7 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from datagovuk.core.utils import build_table_data, capture_exception, get_image_size, is_numeric
+from datagovuk.core.utils import build_table_data, capture_exception, get_image_size, is_numeric, is_slug
 
 
 def test_capture_exception_sentry_not_initialised(caplog):
@@ -85,6 +85,21 @@ def test_is_numeric_infinity_is_not_numeric():
 
 def test_is_numeric_nan_is_not_numeric():
     assert is_numeric("nan") is False
+
+
+@pytest.mark.parametrize("value", ["ordnance-survey", "os", "under_score", "Mixed-Case-123"])
+def test_is_slug_valid_slug_is_slug(value):
+    assert is_slug(value) is True
+
+
+@pytest.mark.parametrize("value", ["Ordnance Survey", "", "a/b", "café"])
+def test_is_slug_invalid_string_is_not_slug(value):
+    assert is_slug(value) is False
+
+
+@pytest.mark.parametrize("value", [None, 42, ["slug"]])
+def test_is_slug_non_string_is_not_slug(value):
+    assert is_slug(value) is False
 
 
 def test_build_table_data_text_columns():
