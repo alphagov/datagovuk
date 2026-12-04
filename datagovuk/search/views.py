@@ -68,6 +68,14 @@ class SearchView(GETFormView, PaginationMixin):
     template_name = "search/search.jinja"
     form_class = SearchForm
     rows_per_page = 20
+    # A request without parameters searches for everything, like ?query=
+    force_form_bound = True
+
+    def form_invalid(self, form):
+        if "query" not in form.errors:
+            return self.form_valid(form)
+        query_errors = [{"text": error, "href": "#datagovuk-header-search"} for error in form.errors["query"]]
+        return self.render_to_response(self.get_context_data(form=form, query_errors=query_errors))
 
     def form_valid(self, form):
         query = form.cleaned_data.pop("query", "")
@@ -85,7 +93,8 @@ class SearchView(GETFormView, PaginationMixin):
         if redirect:
             return redirect
 
-        facet_groups = _build_facet_groups(directory_search.facets, self.request.GET.dict())
+        params = {name: value for name, value in self.request.GET.dict().items() if name not in form.errors}
+        facet_groups = _build_facet_groups(directory_search.facets, params)
         # Curated collections are only shown on the first page of results
         collection_search = (
             search_collections(query, filters=form.cleaned_data)

@@ -19,19 +19,6 @@ def search_url():
 
 
 class TestSearchView:
-    def test_get_without_parameters_does_not_search(self, client, search_url, opensearch_documents):
-        opensearch_documents([DatasetFactory()])
-
-        response = client.get(search_url)
-
-        assert response.status_code == HTTPStatus.OK
-        assert response.template_name == ["search/search.jinja"]
-        assert not response.context_data["form"].is_bound
-        assert "search_made" not in response.context_data
-        assert "search_query" not in response.context_data
-        assert "directory_search" not in response.context_data
-        assert "collection_search" not in response.context_data
-
     def test_get_with_query_searches_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
             [
@@ -167,8 +154,8 @@ class TestSearchView:
 
         assert response.context_data["selected_filters"] == []
 
-    @pytest.mark.parametrize("query", ["", "   "])
-    def test_get_with_blank_query_matches_all(self, client, search_url, opensearch_documents, query):
+    @pytest.mark.parametrize("params", [{}, {"query": ""}, {"query": "   "}])
+    def test_get_without_query_matches_all(self, client, search_url, opensearch_documents, params):
         opensearch_documents(
             [
                 DatasetFactory(slug="anything"),
@@ -176,7 +163,7 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, {"query": query})
+        response = client.get(search_url, params)
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
@@ -224,10 +211,22 @@ class TestSearchView:
 
         assert response.status_code == HTTPStatus.OK
         assert response.template_name == ["search/search.jinja"]
-        assert "query" in response.context_data["form"].errors
+        assert response.context_data["query_errors"] == [
+            {
+                "text": "Search must be 256 characters or fewer. Your search was 257 characters.",
+                "href": "#datagovuk-header-search",
+            },
+        ]
         assert "search_made" not in response.context_data
         assert "search_query" not in response.context_data
         assert "directory_search" not in response.context_data
+
+    def test_get_with_null_character_in_query_shows_its_error(self, client, search_url):
+        response = client.get(search_url, {"query": "a\x00b"})
+
+        assert [error["text"] for error in response.context_data["query_errors"]] == [
+            "Null characters are not allowed.",
+        ]
 
     def test_result_with_multiple_organisations_shows_first(self, client, search_url, opensearch_documents):
         organisations = [OrganisationFactory(name="First publisher"), OrganisationFactory(name="Second publisher")]
@@ -351,15 +350,15 @@ class TestSearchView:
             ("publisher", "not a slug!"),
         ],
     )
-    def test_get_with_invalid_filter_is_invalid(self, client, search_url, field, value):
+    def test_get_with_invalid_filter_searches_without_it(self, client, search_url, opensearch_documents, field, value):
+        opensearch_documents([DatasetFactory(slug="anything")])
+
         response = client.get(search_url, {field: value})
 
         assert response.status_code == HTTPStatus.OK
-        assert response.template_name == ["search/search.jinja"]
-        assert field in response.context_data["form"].errors
-        assert "search_made" not in response.context_data
-        assert "search_query" not in response.context_data
-        assert "directory_search" not in response.context_data
+        assert "query_errors" not in response.context_data
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["anything"]
+        assert response.context_data["selected_filters"] == []
 
 
 class TestDatasetView:

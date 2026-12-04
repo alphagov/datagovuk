@@ -1,0 +1,52 @@
+// Matches the error notification banner
+.datagovuk-error-summary {
+  margin-bottom: 30px;
+  padding: 16px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-color: $datagovuk-light-pink;
+  color: $datagovuk-dark-pink;
+  font-family: 'Inter', sans-serif;
+
+  &:focus {
+    border-color: $datagovuk-black;
+    outline: 3px solid $datagovuk-yellow;
+  }
+
+  .govuk-error-summary__title {
+    font-size: 22px;
+  }
+
+  .govuk-error-summary__body p,
+  .govuk-error-summary__list a {
+    font-family: 'Inter', sans-serif;
+    font-size: 20px;
+    font-weight: normal;
+  }
+
+  .govuk-error-summary__list a:link,
+  .govuk-error-summary__list a:visited,
+  .govuk-error-summary__list a:hover {
+    color: $datagovuk-dark-pink;
+    text-decoration-thickness: 1px;
+  }
+
+  .govuk-error-summary__list a:focus {
+    background: $datagovuk-yellow;
+    color: $datagovuk-black;
+  }
+}
+
+/* Desktop styling overrides */
+@media (min-width: $desktop-breakpoint) {
+  .datagovuk-error-summary {
+    .govuk-error-summary__title {
+      font-size: 26px;
+    }
+
+    .govuk-error-summary__body p,
+    .govuk-error-summary__list a {
+      font-size: 22px;
+    }
+  }
+}
