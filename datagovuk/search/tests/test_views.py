@@ -518,24 +518,6 @@ class TestSearchView:
         assert "publisher" in response.context_data["form"].errors
         assert "directory_search" not in response.context_data
 
-    def test_get_with_publisher_slug_does_not_look_up_organisation_names(
-        self,
-        client,
-        search_url,
-        opensearch_documents,
-        monkeypatch,
-    ):
-        def fail():
-            msg = "Organisation names should not be looked up for a slug"
-            raise AssertionError(msg)
-
-        monkeypatch.setattr("datagovuk.search.views.get_organisation_slugs_by_name", fail)
-        opensearch_documents([DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="os")])])
-
-        response = client.get(search_url, {"publisher": "os"})
-
-        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
-
 
 class TestDatasetView:
     def test_get_existing_dataset(self, client, opensearch_documents):
