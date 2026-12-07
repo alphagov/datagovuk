@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 
 import pytest
+from django.core.cache import cache
 from pydantic import ValidationError
 
 from datagovuk.search.opensearch import (
@@ -957,3 +958,13 @@ def test_get_organisation_slugs_by_name_is_cached(opensearch_documents):
     opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="Second", slug="second")])])
 
     assert get_organisation_slugs_by_name() == {"First": "first"}
+
+
+def test_get_organisation_slugs_by_name_updates_after_cache_expiry(opensearch_documents):
+    opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="First", slug="first")])])
+    get_organisation_slugs_by_name()
+
+    cache.clear()
+    opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="Second", slug="second")])])
+
+    assert get_organisation_slugs_by_name() == {"First": "first", "Second": "second"}
