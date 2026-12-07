@@ -55,6 +55,6 @@ Data covers:
 - gender pay gap by age, occupation, region and full-time / part-time status
 - low and high-paid jobs
 
-Sources include monthly Average Weekly Earnings (AWE) and Pay As You Earn Real Time Information (RTI). AWE gives monthly estimates of average weekly pay and how it changes over time, with data available from 2016. RTI uses HMRC PAYE data to give monthly estimates of employees on payroll and their pay, dating back to July 2014.  
+Sources include monthly Average Weekly Earnings (AWE) and Pay As You Earn Real Time Information (RTI). AWE gives monthly estimates of average weekly pay and how it changes over time, with data available from 2016. RTI uses HMRC PAYE data to give monthly estimates of employees on payroll and their pay, dating back to July 2014.
 
-You can view the Annual Survey of Hours and Earnings (ASHE) for pay by occupation and region, with data from 1997. ONS also publishes time series where you can view changes to earnings and working hours over the years. 
+You can view the Annual Survey of Hours and Earnings (ASHE) for pay by occupation and region, with data from 1997. ONS also publishes time series where you can view changes to earnings and working hours over the years.
