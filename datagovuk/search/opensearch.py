@@ -16,6 +16,7 @@ from .constants import FormatChoices
 # Results beyond this are unreachable: pagination is clipped. The indexer warns when the dataset count passes it;
 # we'd then need to raise the index setting or move to `search_after` (cursor) pagination.
 MAX_RESULT_WINDOW = 100_000
+ORGANISATION_CACHE_SECONDS = 10 * 60
 
 
 class Organisation(BaseModel):
@@ -321,7 +322,7 @@ def search_directory(query, filters=None, start=0, rows=20, sort="best"):
     return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
 
 
-@cache_memoize(10 * 60)
+@cache_memoize(ORGANISATION_CACHE_SECONDS)
 def get_organisation_slugs_by_name():
     # `organisations` isn't a nested field, so aggregating over name and slug together would pair every name with
     # every slug on datasets with several organisations. Instead, take the name from one dataset per slug.
