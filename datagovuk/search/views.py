@@ -147,6 +147,9 @@ class DatasetView(TemplateView):
             message = f"Active dataset {dataset_slug} not found"
             raise Http404(message)
         context["doc"] = document
+        context["publisher_search_url"] = (
+            f"{reverse('search:search')}?{urlencode({'publisher': document.organisation.slug})}"
+        )
         return context
 
 
