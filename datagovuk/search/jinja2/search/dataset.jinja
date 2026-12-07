@@ -46,10 +46,10 @@
 
 {% block extra_head %}
   <meta name="dc:title" content="{{ doc.title }}" />
-  <meta name="dc:publisher" content="{{ doc.organisation.title }}" />
+  <meta name="dc:publisher" content="{{ doc.organisation.name }}" />
   <meta name="dc:date" content="{{ doc.updated_at|date('Y-m-d') }}" />
 
-  {% if doc.licence_title %}<meta name="dc:rights" content="{{ doc.licence_title }}" />{% endif %}
+  {% if doc.licence and doc.licence.title %}<meta name="dc:rights" content="{{ doc.licence.title }}" />{% endif %}
   {% if not doc.datafiles and not doc.docs %}<meta name="robots" content="noindex" />{% endif %}
 {% endblock extra_head %}
 
@@ -60,16 +60,21 @@
       <h1 class="govuk-heading-xl datagovuk-heading-xl govuk-!-margin-bottom-6 {{ title_class }}" property="dc:title">
         {{ doc.title }}
       </h1>
+      {# TODO: remove before search-v2 launch. Temporary link for checking page against search V1. #}
+      <p class="govuk-body datagovuk-body">
+        <a href="https://data.gov.uk{{ url('directory:dataset', kwargs={'uuid': doc.uuid, 'slug': doc.slug}) }}"
+           class="govuk-link datagovuk-link">Compare with Search V1 on data.gov.uk</a>
+      </p>
     </div>
   </div>
   <div class="govuk-grid-row datagovuk-grid-row">
     <div class="govuk-grid-column-two-thirds datagovuk-grid-column">
       {% set licence_html %}
         <span property="dc:rights">
-          {% if doc.licence_title and doc.licence_url %}
-            <a href="{{ doc.licence_url }}" class="govuk-link datagovuk-link" rel="dc:rights">{{ doc.licence_title }}</a>
-          {% elif doc.licence_title %}
-            {{ doc.licence_title }}
+          {% if doc.licence and doc.licence.title and doc.licence.url %}
+            <a href="{{ doc.licence.url }}" class="govuk-link datagovuk-link" rel="dc:rights">{{ doc.licence.title }}</a>
+          {% elif doc.licence and doc.licence.title %}
+            {{ doc.licence.title }}
           {% elif doc.licence_custom %}
             <a href="#licence-information" class="govuk-link datagovuk-link">View licence information</a>
           {% else %}
@@ -130,7 +135,7 @@
           <h2 id="datagovuk-more-from-publisher-heading" class="govuk-body datagovuk-body">More from this publisher</h2>
           <p class="govuk-body datagovuk-body">
             {# djlint:off #}
-            <a href="{{ url("directory:search") ~ "?publisher=" ~ doc.organisation.slug }}"
+            <a href="{{ publisher_search_url }}"
                class="govuk-link datagovuk-link datagovuk-link--secondary">
               All datasets from {{ doc.organisation.name }}
             </a>
@@ -228,8 +233,8 @@
         <section class="contact govuk-!-margin-bottom-8">
           <h2 class="govuk-heading-m datagovuk-heading-m">Contact</h2>
 
-          {% set contact_email_is_email = "@" in doc.contact_email %}
           {% if doc.contact_email %}
+            {% set contact_email_is_email = "@" in doc.contact_email %}
             <h3 class="govuk-heading-s datagovuk-heading-s">Enquiries</h3>
             <p class="govuk-body datagovuk-body">
               <a href="{{ 'mailto:' ~ doc.contact_email if contact_email_is_email else doc.contact_email }}"
@@ -237,10 +242,10 @@
             </p>
           {% endif %}
 
-          {% set foi_email_is_email = "@" in doc.foi_email %}
           {% if doc.foi_email or doc.foi_web %}
             <h3 class="govuk-heading-s datagovuk-heading-s">Freedom of information (FOI) requests</h3>
             {% if doc.foi_email %}
+              {% set foi_email_is_email = "@" in doc.foi_email %}
               <p class="govuk-body datagovuk-body">
                 <a href="{{ 'mailto:' ~ doc.foi_email if foi_email_is_email else doc.foi_email }}"
                    class="govuk-link datagovuk-link datagovuk-link--secondary">{{ doc.foi_email if foi_email_is_email else "Freedom of Information (FOI) requests" }}</a>
@@ -268,9 +273,9 @@
           <h2 id="datagovuk-more-from-publisher-mobile-heading" class="govuk-body datagovuk-body">More from this publisher</h2>
           <p class="govuk-body datagovuk-body">
             {# djlint:off #}
-                <a href="{{ url("directory:search") ~ "?publisher=" ~ doc.organisation.title }}"
+                <a href="{{ publisher_search_url }}"
                     class="govuk-link datagovuk-link datagovuk-link--secondary">
-                All datasets from {{ doc.organisation.title }}
+                All datasets from {{ doc.organisation.name }}
                 </a>
             {# djlint:on #}
           </p>

@@ -23,6 +23,12 @@ class Organisation(BaseModel):
     name: str
 
 
+class Licence(BaseModel):
+    slug: str
+    title: str | None = None
+    url: str | None = None
+
+
 class Resource(BaseModel):
     uuid: str
     name: str | None = None
@@ -69,6 +75,12 @@ class Dataset(BaseModel):
     updated_at: datetime
     additional_information: dict = Field(default_factory=dict)
     resources: list[Resource] = Field(default_factory=list)
+    topic: str | None = None
+    licence: Licence | None = None
+    licence_custom: str | None = None
+    contact_email: str | None = None
+    foi_email: str | None = None
+    foi_web: str | None = None
 
     @property
     def name(self):

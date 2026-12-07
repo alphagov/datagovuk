@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from datagovuk.search.opensearch import (
     Collection,
     Dataset,
+    Licence,
     Resource,
     get_directory_document_by_slug,
     get_opensearch_client,
@@ -163,6 +164,14 @@ def test_dataset_additional_information_invalid_metadata_date_is_none():
 def test_dataset_additional_information_empty_metadata_date_is_none():
     dataset = DatasetFactory(additional_information=[{"key": "metadata-date", "value": None, "type": "string"}])
     assert Dataset(**dataset).additional_information == {"metadata-date": None}
+
+
+def test_dataset_licence_is_converted_to_licence():
+    dataset = Dataset(
+        **DatasetFactory(licence={"slug": "uk-ogl", "title": "Open Government Licence", "url": "https://example.com"}),
+    )
+
+    assert dataset.licence == Licence(slug="uk-ogl", title="Open Government Licence", url="https://example.com")
 
 
 def test_get_opensearch_client_connects_to_configured_cluster():

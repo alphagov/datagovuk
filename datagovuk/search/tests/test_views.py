@@ -462,6 +462,59 @@ class TestDatasetView:
         assert len(doc.docs) == 1
         assert doc.docs[0].name == "My Doc"
 
+    def test_get_dataset_topic_licence_and_contact_details_are_in_context(self, client, opensearch_documents):
+        opensearch_documents(
+            [
+                DatasetFactory(
+                    slug="wanted",
+                    topic_slug="business-and-economy",
+                    topic="Business and economy",
+                    licence={
+                        "slug": "uk-ogl",
+                        "title": "Open Government Licence",
+                        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/",
+                    },
+                    licence_custom="Some custom licence",
+                    contact_email="enquiries@example.com",
+                    foi_email="foi@example.com",
+                    foi_web="https://example.com/foi",
+                ),
+            ],
+        )
+
+        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        doc = response.context_data["doc"]
+
+        assert response.status_code == HTTPStatus.OK
+        assert doc.topic == "Business and economy"
+        assert doc.licence.title == "Open Government Licence"
+        assert doc.licence.url == "https://www.nationalarchives.gov.uk/doc/open-government-licence/"
+        assert doc.licence_custom == "Some custom licence"
+        assert doc.contact_email == "enquiries@example.com"
+        assert doc.foi_email == "foi@example.com"
+        assert doc.foi_web == "https://example.com/foi"
+
+    def test_get_dataset_without_topic_licence_or_contact_details_is_ok(self, client, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="wanted")])
+
+        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        doc = response.context_data["doc"]
+
+        assert response.status_code == HTTPStatus.OK
+        assert doc.topic is None
+        assert doc.licence is None
+        assert doc.licence_custom is None
+        assert doc.contact_email is None
+        assert doc.foi_email is None
+        assert doc.foi_web is None
+
+    def test_get_dataset_publisher_search_url_filters_v2_search_by_publisher(self, client, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="my-org")])])
+
+        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+
+        assert response.context_data["publisher_search_url"] == f"{reverse('search:search')}?publisher=my-org"
+
     def test_get_with_many_results_paginates_directory_results(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory(title=f"Rail {n}") for n in range(25)])
 
