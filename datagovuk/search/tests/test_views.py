@@ -367,8 +367,9 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, {"q": "rail"})
+        response = client.get(search_url, {"q": "rail"}, follow=True)
 
+        assert response.redirect_chain == [(f"{search_url}?query=rail", HTTPStatus.MOVED_PERMANENTLY)]
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_query"] == "rail"
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["rail-data"]
@@ -379,16 +380,17 @@ class TestSearchView:
 
         response = client.get(search_url, {"query": "rail", "q": "bus"})
 
+        assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_query"] == "rail"
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["rail-data"]
 
     @pytest.mark.parametrize(
-        ("legacy_param", "value"),
+        ("params", "expected_query_string"),
         [
-            ("filters[publisher]", "wanted-publisher"),
-            ("filters[topic]", "transport"),
-            ("filters[format]", "CSV"),
-            ("filters[licence_code]", "uk-ogl"),
+            ({"filters[publisher]": "wanted-publisher"}, "publisher=wanted-publisher"),
+            ({"filters[topic]": "transport"}, "topic=transport"),
+            ({"filters[format]": "CSV"}, "format=CSV"),
+            ({"filters[licence_code]": "uk-ogl"}, "open_government_licence_only=uk-ogl"),
         ],
     )
     def test_get_with_legacy_filter_filters_directory_results(
@@ -396,8 +398,8 @@ class TestSearchView:
         client,
         search_url,
         opensearch_documents,
-        legacy_param,
-        value,
+        params,
+        expected_query_string,
     ):
         opensearch_documents(
             [
@@ -418,8 +420,9 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, {legacy_param: value})
+        response = client.get(search_url, params, follow=True)
 
+        assert response.redirect_chain == [(f"{search_url}?{expected_query_string}", HTTPStatus.MOVED_PERMANENTLY)]
         assert response.status_code == HTTPStatus.OK
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
 
@@ -436,12 +439,11 @@ class TestSearchView:
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["transport"]
 
     @pytest.mark.parametrize(
-        ("params", "expected_slugs"),
+        ("params", "expected_query_string"),
         [
-            ({"publisher": "Wanted Publisher"}, ["wanted"]),
-            ({"topic": "Towns and cities"}, ["wanted"]),
-            ({"format": "CSV"}, ["wanted"]),
-            ({"filters[publisher]": "Wanted Publisher"}, ["wanted"]),
+            ({"publisher": "Wanted Publisher"}, "publisher=wanted-publisher"),
+            ({"topic": "Towns and cities"}, "topic=towns-and-cities"),
+            ({"filters[publisher]": "Wanted Publisher"}, "publisher=wanted-publisher"),
         ],
     )
     def test_get_with_directory_filter_values_filters_directory_results(
@@ -450,7 +452,7 @@ class TestSearchView:
         search_url,
         opensearch_documents,
         params,
-        expected_slugs,
+        expected_query_string,
     ):
         opensearch_documents(
             [
@@ -469,10 +471,11 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, params)
+        response = client.get(search_url, params, follow=True)
 
+        assert response.redirect_chain == [(f"{search_url}?{expected_query_string}", HTTPStatus.MOVED_PERMANENTLY)]
         assert response.status_code == HTTPStatus.OK
-        assert [doc.slug for doc in response.context_data["directory_search"].docs] == expected_slugs
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
 
     def test_get_with_directory_filter_values_links_selected_filters_by_slug(
         self,
@@ -483,7 +486,7 @@ class TestSearchView:
         publisher = OrganisationFactory(slug="ordnance-survey", name="Ordnance Survey")
         opensearch_documents([DatasetFactory(title="Rail data", organisations=[publisher])])
 
-        response = client.get(search_url, {"query": "rail", "publisher": "Ordnance Survey"})
+        response = client.get(search_url, {"query": "rail", "publisher": "Ordnance Survey"}, follow=True)
 
         assert response.context_data["selected_filters"] == [
             {"key": "publisher", "label": "Ordnance Survey", "url": "?query=rail"},
@@ -502,8 +505,9 @@ class TestSearchView:
             ],
         )
 
-        response = client.get(search_url, {"publisher": "Ordnance Survey"})
+        response = client.get(search_url, {"publisher": "Ordnance Survey"}, follow=True)
 
+        assert response.redirect_chain == [(f"{search_url}?publisher=os", HTTPStatus.MOVED_PERMANENTLY)]
         assert response.status_code == HTTPStatus.OK
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
 
@@ -515,6 +519,7 @@ class TestSearchView:
         response = client.get(search_url, {"publisher": "Unknown Publisher"})
 
         assert response.status_code == HTTPStatus.OK
+        assert response.template_name == ["search/search.jinja"]
         assert "publisher" in response.context_data["form"].errors
         assert "directory_search" not in response.context_data
 
