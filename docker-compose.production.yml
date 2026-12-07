@@ -32,6 +32,7 @@ services:
       - "8089:8089"
     volumes:
       - ./tests/load-tests:/mnt/locust
+      - ./tests/load-tests/reports:/mnt/reports
     working_dir: /mnt/locust
     entrypoint:
       - watchmedo
