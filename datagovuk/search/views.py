@@ -1,6 +1,7 @@
 from urllib.parse import urlencode
 
 from django.http import Http404
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.text import slugify
 from django.views.generic import TemplateView
@@ -79,7 +80,7 @@ class SearchView(GETFormView, PaginationMixin):
         query_errors = [{"text": error, "href": "#datagovuk-header-search"} for error in form.errors["query"]]
         return self.render_to_response(self.get_context_data(form=form, query_errors=query_errors))
 
-    def _translate_legacy_params(self, request):
+    def _translate_legacy_params(self, get_params):
         """
         Translate GET params from prior to Rails-based find.
         """
@@ -90,7 +91,6 @@ class SearchView(GETFormView, PaginationMixin):
             "filters[format]": "format",
             "filters[licence_code]": "open_government_licence_only",
         }
-        get_params = request.GET.copy()
         for legacy_param, new_param in legacy_params.items():
             is_new_param_set = get_params.get(new_param)
             if is_new_param_set:
@@ -98,26 +98,29 @@ class SearchView(GETFormView, PaginationMixin):
             is_legacy_param_set = get_params.get(legacy_param)
             if is_legacy_param_set:
                 get_params[new_param] = get_params[legacy_param]
-        request.GET = get_params
+                del get_params[legacy_param]
 
     def _translate_directory_publisher(self, publisher):
         organisation_slugs_by_name = get_organisation_slugs_by_name()
         return organisation_slugs_by_name.get(publisher, publisher)
 
-    def _translate_directory_params(self, request):
+    def _translate_directory_params(self, get_params):
         """
         Translate GET params from directory app (solr-based search).
         """
-        get_params = request.GET.copy()
         if "topic" in get_params:
             get_params["topic"] = slugify(get_params["topic"])
         if "publisher" in get_params:
             get_params["publisher"] = self._translate_directory_publisher(get_params["publisher"])
-        request.GET = get_params
 
     def get(self, request, *args, **kwargs):
-        self._translate_legacy_params(request)
-        self._translate_directory_params(request)
+        translated_get_params = request.GET.copy()
+        self._translate_legacy_params(translated_get_params)
+        self._translate_directory_params(translated_get_params)
+        is_search_params_outdated = translated_get_params != request.GET
+        if is_search_params_outdated:
+            return redirect(f"{request.path}?{translated_get_params.urlencode()}", permanent=True)
+
         return super().get(request, *args, **kwargs)
 
     def form_valid(self, form):
