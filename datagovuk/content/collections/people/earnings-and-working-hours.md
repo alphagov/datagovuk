@@ -12,7 +12,7 @@ dataset:
     link-text: Pay As You Earn Real Time Information (RTI)
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/ashe1997to2015selectedestimates
     link-text: Annual Survey of Hours and Earnings (ASHE)
- 
+
 page-last-reviewed: "2026-12-04"
 
 visualisation-data:
