@@ -140,6 +140,24 @@ def test_dataset_is_harvested_false():
     assert Dataset(**dataset).is_harvested is False
 
 
+def test_dataset_url_contains_uuid_and_slug():
+    dataset = DatasetFactory(slug="wanted")
+    assert Dataset(**dataset).url == f"/v2/dataset/{dataset['uuid']}/wanted"
+
+
+def test_dataset_search_result_url_matches_dataset_url():
+    dataset = DatasetFactory(slug="wanted")
+    assert DatasetSearchResult(**dataset).url == Dataset(**dataset).url
+
+
+def test_dataset_preview_url_contains_dataset_uuid_slug_and_datafile_uuid():
+    resource = ResourceFactory()
+    dataset = Dataset(**DatasetFactory(slug="wanted", resources=[resource]))
+    assert dataset.preview_url(dataset.resources[0]) == (
+        f"/v2/dataset/{dataset.uuid}/wanted/datafile/{resource['uuid']}/preview"
+    )
+
+
 def test_dataset_is_harvested_defaults_to_false():
     dataset = DatasetFactory()
     del dataset["is_harvested"]
