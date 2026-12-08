@@ -184,7 +184,7 @@ class PreviewView(TemplateView):
 
         context.update(
             {
-                "back_link": reverse("search:dataset", kwargs={"uuid": dataset.uuid, "slug": dataset.slug}),
+                "back_link": dataset.url,
                 "datafile": datafile,
                 "dataset": dataset,
                 "table_headings": table_headings,
