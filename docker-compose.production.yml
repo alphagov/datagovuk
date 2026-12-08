@@ -30,6 +30,9 @@ services:
       dockerfile: ./docker/load-tests/Dockerfile
     ports:
       - "8089:8089"
+    env_file:
+      - path: ./.envs/.production/.django
+        required: true
     volumes:
       - ./tests/load-tests:/mnt/locust
       - ./tests/load-tests/reports:/mnt/reports

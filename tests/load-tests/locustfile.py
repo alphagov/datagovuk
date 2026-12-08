@@ -1,6 +1,11 @@
+import base64
+import os
 import random
 
 from locust import HttpUser, between, task
+
+AUTH_USERNAME = os.getenv("BASIC_AUTH_USERNAME", None)
+AUTH_PASSWORD = os.getenv("BASIC_AUTH_PASSWORD", None)
 
 SEARCH_QUERIES = [
     "crime",
@@ -58,6 +63,15 @@ SEARCH_QUERIES = [
 
 class DatagovukAppUser(HttpUser):
     wait_time = between(1, 3)
+
+    def on_start(self):
+        credentials = f"{AUTH_USERNAME}:{AUTH_PASSWORD}"
+        encoded_credentials = base64.b64encode(credentials.encode("ascii")).decode("ascii")
+        self.client.headers.update(
+            {
+                "Authorization": f"Basic {encoded_credentials}",
+            },
+        )
 
     @task(3)
     def view_homepage(self):
