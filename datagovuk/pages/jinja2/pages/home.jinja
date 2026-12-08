@@ -90,13 +90,23 @@
 
       <div class="datagovuk-home-card datagovuk-home-card--data-manual">
 
-        <h2 class="govuk-heading-m datagovuk-heading-m datagovuk-home-card__heading">Directory</h2>
+        {% if is_feature_flag_enabled(FEATURE_FLAGS.SEARCH_V2) %}
+          <h2 class="govuk-heading-m datagovuk-heading-m datagovuk-home-card__heading">Publish your data</h2>
 
-        <p class="govuk-body datagovuk-body datagovuk-home-card__description">
-          You can still search the original open data directory, which we're working&nbsp;on
-        </p>
+          <p class="govuk-body datagovuk-body datagovuk-home-card__description">
+            Add and update your organisation’s data on the National Data Library
+          </p>
 
-        {{ cta_button(url("directory:search") , 'Directory', 'link') }}
+          {{ cta_button(url("pages:publishers") , 'Publish your data', 'link') }}
+        {% else %}
+          <h2 class="govuk-heading-m datagovuk-heading-m datagovuk-home-card__heading">Directory</h2>
+
+          <p class="govuk-body datagovuk-body datagovuk-home-card__description">
+            You can still search the original open data directory, which we're working&nbsp;on
+          </p>
+
+          {{ cta_button(url("directory:search") , 'Directory', 'link') }}
+        {% endif %}
       </div>
     </div>
 
