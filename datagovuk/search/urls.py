@@ -11,12 +11,12 @@ urlpatterns = [
         name="search",
     ),
     path(
-        "dataset/<slug:slug>",
+        "dataset/<uuid:uuid>/<slug:slug>",
         views.DatasetView.as_view(),
         name="dataset",
     ),
     path(
-        "dataset/<slug:slug>/datafile/<uuid:datafile_uuid>/preview",
+        "dataset/<uuid:dataset_uuid>/<slug:slug>/datafile/<uuid:datafile_uuid>/preview",
         views.PreviewView.as_view(),
         name="preview",
     ),

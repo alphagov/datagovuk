@@ -4,6 +4,7 @@ from datetime import datetime
 
 import boto3
 from django.conf import settings
+from django.urls import reverse
 from opensearchpy import AWSV4SignerAuth, OpenSearch, Q, RequestsHttpConnection, Search
 from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
 from opensearchpy.helpers.query import Terms
@@ -85,6 +86,16 @@ class Dataset(BaseModel):
     @property
     def name(self):
         return self.slug
+
+    @property
+    def url(self):
+        return reverse("search:dataset", kwargs={"uuid": self.uuid, "slug": self.slug})
+
+    def preview_url(self, datafile):
+        return reverse(
+            "search:preview",
+            kwargs={"dataset_uuid": self.uuid, "slug": self.slug, "datafile_uuid": datafile.uuid},
+        )
 
     @property
     def datafiles(self):
@@ -320,14 +331,14 @@ def search_directory(query, filters=None, start=0, rows=20, sort="best"):
     return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
 
 
-def get_directory_document_by_slug(slug):
+def get_directory_document_by_uuid(uuid):
     client = get_opensearch_client()
 
     query_body = {
         "query": {
             "bool": {
                 "filter": [
-                    {"term": {"slug": slug}},
+                    {"term": {"uuid": str(uuid)}},
                 ],
             },
         },

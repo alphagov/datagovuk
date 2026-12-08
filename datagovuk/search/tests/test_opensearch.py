@@ -9,7 +9,7 @@ from datagovuk.search.opensearch import (
     Dataset,
     Licence,
     Resource,
-    get_directory_document_by_slug,
+    get_directory_document_by_uuid,
     get_opensearch_client,
     search_collections,
     search_directory,
@@ -137,6 +137,19 @@ def test_dataset_is_harvested_true():
 def test_dataset_is_harvested_false():
     dataset = DatasetFactory(is_harvested=False)
     assert Dataset(**dataset).is_harvested is False
+
+
+def test_dataset_url_contains_uuid_and_slug():
+    dataset = DatasetFactory(slug="wanted")
+    assert Dataset(**dataset).url == f"/v2/dataset/{dataset['uuid']}/wanted"
+
+
+def test_dataset_preview_url_contains_dataset_uuid_slug_and_datafile_uuid():
+    resource = ResourceFactory()
+    dataset = Dataset(**DatasetFactory(slug="wanted", resources=[resource]))
+    assert dataset.preview_url(dataset.resources[0]) == (
+        f"/v2/dataset/{dataset.uuid}/wanted/datafile/{resource['uuid']}/preview"
+    )
 
 
 def test_dataset_is_harvested_defaults_to_false():
@@ -876,36 +889,33 @@ def test_search_directory_with_topic_filter_keeps_other_topics_in_topic_facet(op
     assert result.facets["format"] == [{"value": "csv", "label": "csv", "count": 1}]
 
 
-def test_get_directory_document_by_slug_found(opensearch_documents):
-    opensearch_documents([DatasetFactory(slug="wanted", title="Wanted dataset"), DatasetFactory(slug="other")])
+def test_get_directory_document_by_uuid_found(opensearch_documents):
+    dataset = DatasetFactory(title="Wanted dataset")
+    opensearch_documents([dataset, DatasetFactory()])
 
-    document = get_directory_document_by_slug("wanted")
+    document = get_directory_document_by_uuid(uuid.UUID(dataset["uuid"]))
 
     assert isinstance(document, Dataset)
-    assert document.slug == "wanted"
+    assert document.uuid == dataset["uuid"]
     assert document.title == "Wanted dataset"
 
 
-def test_get_directory_document_by_slug_not_found(opensearch_documents):
-    opensearch_documents([DatasetFactory(slug="other")])
+def test_get_directory_document_by_uuid_not_found(opensearch_documents):
+    opensearch_documents([DatasetFactory()])
 
-    assert get_directory_document_by_slug("wanted") is None
-
-
-def test_get_directory_document_by_slug_requires_exact_match(opensearch_documents):
-    opensearch_documents([DatasetFactory(slug="wanted-dataset")])
-
-    assert get_directory_document_by_slug("wanted") is None
+    assert get_directory_document_by_uuid(uuid.uuid4()) is None
 
 
-def test_get_directory_document_by_slug_ignores_collection_document_with_same_slug(opensearch_documents):
-    opensearch_documents([CollectionFactory(slug="wanted")])
+def test_get_directory_document_by_uuid_ignores_collection_document_with_same_uuid(opensearch_documents):
+    collection = CollectionFactory()
+    opensearch_documents([collection])
 
-    assert get_directory_document_by_slug("wanted") is None
+    assert get_directory_document_by_uuid(uuid.UUID(collection["uuid"])) is None
 
 
-def test_get_directory_document_by_slug_with_invalid_document_raises(opensearch_documents):
-    opensearch_documents([{"uuid": str(uuid.uuid4()), "slug": "wanted"}])
+def test_get_directory_document_by_uuid_with_invalid_document_raises(opensearch_documents):
+    document_uuid = uuid.uuid4()
+    opensearch_documents([{"uuid": str(document_uuid), "slug": "wanted"}])
 
     with pytest.raises(ValidationError):
-        get_directory_document_by_slug("wanted")
+        get_directory_document_by_uuid(document_uuid)

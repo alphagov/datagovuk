@@ -18,6 +18,10 @@ def search_url():
     return reverse("search:search")
 
 
+def dataset_url(dataset, slug=None):
+    return reverse("search:dataset", kwargs={"uuid": dataset["uuid"], "slug": slug or dataset["slug"]})
+
+
 class TestSearchView:
     def test_get_with_query_searches_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
@@ -363,9 +367,10 @@ class TestSearchView:
 
 class TestDatasetView:
     def test_get_existing_dataset(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="wanted", title="Wanted dataset"), DatasetFactory(slug="other")])
+        dataset = DatasetFactory(slug="wanted", title="Wanted dataset")
+        opensearch_documents([dataset, DatasetFactory(slug="other")])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
 
         assert response.status_code == HTTPStatus.OK
         assert response.template_name == ["search/dataset.jinja"]
@@ -375,59 +380,73 @@ class TestDatasetView:
         assert doc.title == "Wanted dataset"
 
     def test_get_unknown_dataset_is_not_found(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="other")])
+        unindexed_dataset = DatasetFactory()
+        opensearch_documents([DatasetFactory()])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(unindexed_dataset))
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_get_collection_document_is_not_found(self, client, opensearch_documents):
-        opensearch_documents([CollectionFactory(slug="wanted")])
+        collection = CollectionFactory()
+        opensearch_documents([collection])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(collection))
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
-    @pytest.mark.parametrize(
-        ("url_slug", "indexed_slug"),
-        [("a b", "a b"), ("a.b", "a.b"), ("a%2Fb", "a/b"), ("caf%C3%A9", "café")],
-    )
-    def test_get_with_invalid_slug_is_not_found(self, client, opensearch_documents, url_slug, indexed_slug):
-        opensearch_documents([DatasetFactory(slug=indexed_slug)])
+    @pytest.mark.parametrize("url_slug", ["a b", "a.b", "a%2Fb", "caf%C3%A9"])
+    def test_get_with_malformed_slug_in_url_is_not_found(self, client, opensearch_documents, url_slug):
+        dataset = DatasetFactory()
+        opensearch_documents([dataset])
 
-        response = client.get(f"/v2/dataset/{url_slug}")
+        response = client.get(f"/v2/dataset/{dataset['uuid']}/{url_slug}")
+
+        assert response.status_code == HTTPStatus.NOT_FOUND
+
+    def test_get_with_out_of_date_slug_finds_dataset_by_uuid(self, client, opensearch_documents):
+        dataset = DatasetFactory(slug="wanted")
+        opensearch_documents([dataset])
+
+        response = client.get(dataset_url(dataset, slug="renamed"))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["doc"].slug == "wanted"
+
+    def test_get_with_malformed_uuid_in_url_is_not_found(self, client, opensearch_documents):
+        opensearch_documents([DatasetFactory(slug="wanted")])
+
+        response = client.get("/v2/dataset/not-a-uuid/wanted")
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_get_dataset_harvested_true_is_in_context(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="wanted", is_harvested=True)])
+        dataset = DatasetFactory(is_harvested=True)
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
 
         assert response.context_data["doc"].is_harvested is True
 
     def test_get_dataset_harvested_false_is_in_context(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="wanted", is_harvested=False)])
+        dataset = DatasetFactory(is_harvested=False)
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
 
         assert response.context_data["doc"].is_harvested is False
 
     def test_get_dataset_additional_information_is_in_context(self, client, opensearch_documents):
-        opensearch_documents(
-            [
-                DatasetFactory(
-                    slug="wanted",
-                    additional_information=[
-                        {"key": "licence", "value": "OGL", "type": "string"},
-                        {"key": "dataset-reference-date", "value": "invalid-json", "type": "json"},
-                        {"key": "access_constraints", "value": '{"test-key": "test-value"}', "type": "json"},
-                    ],
-                ),
+        dataset = DatasetFactory(
+            additional_information=[
+                {"key": "licence", "value": "OGL", "type": "string"},
+                {"key": "dataset-reference-date", "value": "invalid-json", "type": "json"},
+                {"key": "access_constraints", "value": '{"test-key": "test-value"}', "type": "json"},
             ],
         )
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
         doc = response.context_data["doc"]
         additional_information = doc.additional_information
 
@@ -440,19 +459,15 @@ class TestDatasetView:
         }
 
     def test_get_dataset_resources_split_into_datafiles_and_docs(self, client, opensearch_documents):
-        opensearch_documents(
-            [
-                DatasetFactory(
-                    slug="wanted",
-                    resources=[
-                        ResourceFactory(name="My CSV", format="CSV", resource_type="data-link"),
-                        ResourceFactory(name="My Doc", format="PDF", resource_type="supporting-document"),
-                    ],
-                ),
+        dataset = DatasetFactory(
+            resources=[
+                ResourceFactory(name="My CSV", format="CSV", resource_type="data-link"),
+                ResourceFactory(name="My Doc", format="PDF", resource_type="supporting-document"),
             ],
         )
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
         doc = response.context_data["doc"]
 
         assert response.status_code == HTTPStatus.OK
@@ -463,26 +478,22 @@ class TestDatasetView:
         assert doc.docs[0].name == "My Doc"
 
     def test_get_dataset_topic_licence_and_contact_details_are_in_context(self, client, opensearch_documents):
-        opensearch_documents(
-            [
-                DatasetFactory(
-                    slug="wanted",
-                    topic_slug="business-and-economy",
-                    topic="Business and economy",
-                    licence={
-                        "slug": "uk-ogl",
-                        "title": "Open Government Licence",
-                        "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/",
-                    },
-                    licence_custom="Some custom licence",
-                    contact_email="enquiries@example.com",
-                    foi_email="foi@example.com",
-                    foi_web="https://example.com/foi",
-                ),
-            ],
+        dataset = DatasetFactory(
+            topic_slug="business-and-economy",
+            topic="Business and economy",
+            licence={
+                "slug": "uk-ogl",
+                "title": "Open Government Licence",
+                "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/",
+            },
+            licence_custom="Some custom licence",
+            contact_email="enquiries@example.com",
+            foi_email="foi@example.com",
+            foi_web="https://example.com/foi",
         )
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
         doc = response.context_data["doc"]
 
         assert response.status_code == HTTPStatus.OK
@@ -495,9 +506,10 @@ class TestDatasetView:
         assert doc.foi_web == "https://example.com/foi"
 
     def test_get_dataset_without_topic_licence_or_contact_details_is_ok(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="wanted")])
+        dataset = DatasetFactory()
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
         doc = response.context_data["doc"]
 
         assert response.status_code == HTTPStatus.OK
@@ -509,9 +521,10 @@ class TestDatasetView:
         assert doc.foi_web is None
 
     def test_get_dataset_publisher_search_url_filters_v2_search_by_publisher(self, client, opensearch_documents):
-        opensearch_documents([DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="my-org")])])
+        dataset = DatasetFactory(organisations=[OrganisationFactory(slug="my-org")])
+        opensearch_documents([dataset])
 
-        response = client.get(reverse("search:dataset", kwargs={"slug": "wanted"}))
+        response = client.get(dataset_url(dataset))
 
         assert response.context_data["publisher_search_url"] == f"{reverse('search:search')}?publisher=my-org"
 
@@ -562,14 +575,18 @@ class TestPreviewView:
             yield mock
 
     @staticmethod
-    def preview_url(slug, datafile_uuid):
-        return reverse("search:preview", kwargs={"slug": slug, "datafile_uuid": datafile_uuid})
+    def preview_url(dataset, datafile_uuid, slug=None):
+        return reverse(
+            "search:preview",
+            kwargs={"dataset_uuid": dataset["uuid"], "slug": slug or dataset["slug"], "datafile_uuid": datafile_uuid},
+        )
 
     def test_get_csv_datafile_previews_first_four_rows(self, client, opensearch_documents, mock_fetch_csv):
         resource = ResourceFactory(name="My CSV", url="https://example.com/my.csv")
-        opensearch_documents([DatasetFactory(slug="wanted", title="Wanted dataset", resources=[resource])])
+        dataset = DatasetFactory(title="Wanted dataset", resources=[resource])
+        opensearch_documents([dataset])
 
-        response = client.get(self.preview_url("wanted", resource["uuid"]))
+        response = client.get(self.preview_url(dataset, resource["uuid"]))
 
         assert response.status_code == HTTPStatus.OK
         assert response.template_name == ["search/preview.jinja"]
@@ -577,7 +594,7 @@ class TestPreviewView:
         context = response.context_data
         assert context["dataset"].title == "Wanted dataset"
         assert context["datafile"].name == "My CSV"
-        assert context["back_link"] == reverse("search:dataset", kwargs={"slug": "wanted"})
+        assert context["back_link"] == dataset_url(dataset)
         assert context["preview_exists"] is True
         assert context["preview_rows"] == 4  # noqa: PLR2004
         assert [heading["text"] for heading in context["table_headings"]] == ["name", "value"]
@@ -585,33 +602,47 @@ class TestPreviewView:
     def test_get_csv_datafile_without_content_has_no_preview(self, client, opensearch_documents, mock_fetch_csv):
         mock_fetch_csv.return_value = []
         resource = ResourceFactory()
-        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+        dataset = DatasetFactory(resources=[resource])
+        opensearch_documents([dataset])
 
-        response = client.get(self.preview_url("wanted", resource["uuid"]))
+        response = client.get(self.preview_url(dataset, resource["uuid"]))
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["preview_exists"] is False
 
     def test_get_unknown_dataset_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
         resource = ResourceFactory()
-        opensearch_documents([DatasetFactory(slug="other", resources=[resource])])
+        unindexed_dataset = DatasetFactory(resources=[resource])
+        opensearch_documents([DatasetFactory(resources=[resource])])
 
-        response = client.get(self.preview_url("wanted", resource["uuid"]))
+        response = client.get(self.preview_url(unindexed_dataset, resource["uuid"]))
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
     def test_get_unknown_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
-        opensearch_documents([DatasetFactory(slug="wanted")])
+        dataset = DatasetFactory()
+        opensearch_documents([dataset])
 
-        response = client.get(self.preview_url("wanted", "00000000-0000-0000-0000-000000000000"))
+        response = client.get(self.preview_url(dataset, "00000000-0000-0000-0000-000000000000"))
 
         assert response.status_code == HTTPStatus.NOT_FOUND
 
+    def test_get_with_out_of_date_slug_finds_dataset_by_uuid(self, client, opensearch_documents, mock_fetch_csv):
+        resource = ResourceFactory()
+        dataset = DatasetFactory(slug="wanted", resources=[resource])
+        opensearch_documents([dataset])
+
+        response = client.get(self.preview_url(dataset, resource["uuid"], slug="renamed"))
+
+        assert response.status_code == HTTPStatus.OK
+        assert response.context_data["back_link"] == dataset_url(dataset)
+
     def test_get_non_csv_datafile_is_not_found(self, client, opensearch_documents, mock_fetch_csv):
         resource = ResourceFactory(format="PDF")
-        opensearch_documents([DatasetFactory(slug="wanted", resources=[resource])])
+        dataset = DatasetFactory(resources=[resource])
+        opensearch_documents([dataset])
 
-        response = client.get(self.preview_url("wanted", resource["uuid"]))
+        response = client.get(self.preview_url(dataset, resource["uuid"]))
 
         assert response.status_code == HTTPStatus.NOT_FOUND
         mock_fetch_csv.assert_not_called()
