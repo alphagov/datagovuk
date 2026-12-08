@@ -142,6 +142,7 @@ class Dataset(BaseModel):
 class DatasetSearchResult(BaseModel):
     """A single dataset hit in search results, with only the fields the results list displays."""
 
+    uuid: str
     slug: str
     title: str
     description: str
@@ -425,12 +426,12 @@ def get_organisation_slugs_by_name():
     return slugs_by_name
 
 
-def get_directory_document_by_slug(slug):
+def get_directory_document_by_uuid(uuid):
     query_body = {
         "query": {
             "bool": {
                 "filter": [
-                    {"term": {"slug": slug}},
+                    {"term": {"uuid": str(uuid)}},
                 ],
             },
         },
