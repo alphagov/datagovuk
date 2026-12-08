@@ -12,7 +12,7 @@ from datagovuk.core.views import GETFormView, PaginationMixin
 from .forms import SearchForm
 from .opensearch import (
     MAX_RESULT_WINDOW,
-    get_directory_document_by_slug,
+    get_directory_document_by_uuid,
     get_organisation_slugs_by_name,
     search,
 )
@@ -192,10 +192,12 @@ class DatasetView(TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        dataset_slug = self.kwargs["slug"]
-        document = get_directory_document_by_slug(dataset_slug)
+        # As with search V1, the dataset is found by uuid and the slug in the URL is ignored. A dataset's slug
+        # changes if it is renamed but its uuid never does, so links with an out of date slug keep working.
+        dataset_uuid = self.kwargs["uuid"]
+        document = get_directory_document_by_uuid(dataset_uuid)
         if not document:
-            message = f"Active dataset {dataset_slug} not found"
+            message = f"Active dataset {dataset_uuid} not found"
             raise Http404(message)
         context["doc"] = document
         context["publisher_search_url"] = (
@@ -224,7 +226,7 @@ class PreviewView(TemplateView):
 
         context.update(
             {
-                "back_link": reverse("search:dataset", kwargs={"slug": dataset.slug}),
+                "back_link": reverse("search:dataset", kwargs={"uuid": dataset.uuid, "slug": dataset.slug}),
                 "datafile": datafile,
                 "dataset": dataset,
                 "table_headings": table_headings,
@@ -236,7 +238,7 @@ class PreviewView(TemplateView):
         return context
 
     def get_dataset(self):
-        dataset = get_directory_document_by_slug(self.kwargs["slug"])
+        dataset = get_directory_document_by_uuid(self.kwargs["dataset_uuid"])
         if not dataset:
             raise Http404
         return dataset

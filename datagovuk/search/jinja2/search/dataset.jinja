@@ -16,8 +16,7 @@
     </td>
     <td class="govuk-table__cell datagovuk-table__cell datagovuk-table__cell--compact govuk-body datagovuk-body">
       {% if resource.is_csv %}
-        <a href="{{ url('search:preview', kwargs={'slug': doc.slug, 'datafile_uuid': resource.uuid}) }}"
-           class="govuk-link datagovuk-link">Preview</a>
+        <a href="{{ url('search:preview', kwargs={'dataset_uuid': doc.uuid, 'slug': doc.slug, 'datafile_uuid': resource.uuid}) }}" class="govuk-link datagovuk-link">Preview</a>
       {% else %}
         –
       {% endif %}
