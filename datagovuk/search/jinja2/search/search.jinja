@@ -1,17 +1,21 @@
 {% extends "search/base.jinja" %}
 
 {% set search_term = (search_query or "") | trim %}
-{% set page_title = search_term ~ " - Search" if search_term else "Search" %}
+{% set page_title = ("Error: " if query_errors else "") ~ (search_term ~ " - Search" if search_term else "Search") %}
 {# How many facets each group shows before the rest go behind "Show more" #}
 {% set visible_facet_count = 4 %}
 
 {% block extra_head %}
   {% if pagination and pagination.page > 1 %}<meta name="robots" content="noindex, follow" />{% endif %}
+  {% if search_made and not search_term and not selected_filters and pagination.page == 1 %}
+    <link rel="canonical" href="{{ request.build_absolute_uri(url('search:search') ) }}" />
+  {% endif %}
 {% endblock extra_head %}
 {% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
 {% from "govuk_frontend_jinja/components/select/macro.html" import govukSelect -%}
 {% from "govuk_frontend_jinja/components/checkboxes/macro.html" import govukCheckboxes -%}
 {% from "govuk_frontend_jinja/components/pagination/macro.html" import govukPagination -%}
+{% from "govuk_frontend_jinja/components/error-summary/macro.html" import govukErrorSummary -%}
 
 {% macro facet_item(facet, group_key) -%}
   {% set link_modifier = " datagovuk-search-facets__link--uppercase" if group_key == "format" else "" %}
@@ -32,6 +36,13 @@
 {%- endmacro %}
 
 {% block search_main %}
+  {% if query_errors %}
+    {{ govukErrorSummary({
+        "titleText": "There is a problem",
+        "errorList": query_errors,
+        "classes": "datagovuk-error-summary"
+        }) }}
+  {% endif %}
   {% if selected_filters %}
     <ul class="datagovuk-selected-filters" aria-label="Selected filters">
       {% for filter in selected_filters %}
@@ -47,7 +58,9 @@
     </ul>
   {% endif %}
   <div class="govuk-grid-row datagovuk-grid-row">
-    <div class="govuk-grid-column-one-third datagovuk-grid-column datagovuk-search-filters" data-subnav>
+    <section class="govuk-grid-column-one-third datagovuk-grid-column datagovuk-search-filters"
+             data-subnav
+             aria-labelledby="datagovuk-search-filters-heading">
       {# Shown and wired up by subnav.js, on mobile only. Without JavaScript the filters are always visible #}
       <button type="button"
               class="govuk-button datagovuk-button datagovuk-subnav__button datagovuk-search-filters__button"
@@ -58,7 +71,7 @@
         <a href="#datagovuk-search-results"
            class="govuk-skip-link datagovuk-skip-link datagovuk-search-filters__skip-link"
            data-module="govuk-skip-link">Skip to results</a>
-        <h2 class="govuk-visually-hidden">Filters</h2>
+        <h2 id="datagovuk-search-filters-heading" class="govuk-visually-hidden">Filters</h2>
         {% for facet_group in facet_groups %}
           <div class="datagovuk-search-facets-group" data-facet-group>
             <h3 class="govuk-body datagovuk-body-s datagovuk-search-facets-group__heading">{{ facet_group.label }}</h3>
@@ -109,9 +122,9 @@
           </div>
         {% endfor %}
       </div>
-    </div>
+    </section>
 
-    <div id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column">
+    <section id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column" aria-label="Search results">
       {% if search_made %}
         {% if collection_search.total > 0 %}
           <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
@@ -197,7 +210,7 @@
           </ul>
         {% endif %}
       {% endif %}
-    </div>
+    </section>
   </div>
 {% endblock search_main %}
 

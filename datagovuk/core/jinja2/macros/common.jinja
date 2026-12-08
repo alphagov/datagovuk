@@ -37,7 +37,9 @@
 {% endmacro %}
 
 {% macro section_navigation(items, extra_section_nav = "") %}
-  <nav id="datagovuk-section-navigation" class="datagovuk-section-navigation govuk-!-margin-bottom-8">
+  <nav id="datagovuk-section-navigation"
+       class="datagovuk-section-navigation govuk-!-margin-bottom-8"
+       aria-label="Pages in this section">
     <button type="button"
             class="govuk-button datagovuk-button datagovuk-section-navigation__button"
             id="datagovuk-section-navigation-button-all"
