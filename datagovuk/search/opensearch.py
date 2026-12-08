@@ -320,14 +320,14 @@ def search_directory(query, filters=None, start=0, rows=20, sort="best"):
     return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
 
 
-def get_directory_document_by_slug(slug):
+def get_directory_document_by_uuid(uuid):
     client = get_opensearch_client()
 
     query_body = {
         "query": {
             "bool": {
                 "filter": [
-                    {"term": {"slug": slug}},
+                    {"term": {"uuid": str(uuid)}},
                 ],
             },
         },
