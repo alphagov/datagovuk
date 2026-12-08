@@ -282,6 +282,7 @@ datagovuk/media/
 .envs/.production/*
 !.envs/.production/
 !.envs/.production/.django.example
+!.envs/.production/.load-tests.example
 
 # Vim
 *.swp
