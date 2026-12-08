@@ -86,7 +86,7 @@ BASE_COLLECTIONS = [
             {"title": "Population estimates", "slug": "population-estimates"},
             {"title": "Immigration", "slug": "immigration"},
             {"title": "Social mobility", "slug": "social-mobility"},
-            {"title": "UK earnings and working hours", "slug": "uk-earnings-and-working-hours"},
+            {"title": "Earnings and working hours", "slug": "Earnings-and-working-hours"},
             {"title": "Unemployment", "slug": "unemployment"},
             {"title": "Deprivation", "slug": "deprivation"},
             {"title": "Homelessness", "slug": "homelessness"},
