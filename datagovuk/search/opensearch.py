@@ -6,6 +6,7 @@ from functools import lru_cache
 import boto3
 from cache_memoize import cache_memoize
 from django.conf import settings
+from django.urls import reverse
 from opensearchpy import AWSV4SignerAuth, MultiSearch, OpenSearch, Q, RequestsHttpConnection, Search
 from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
 from opensearchpy.helpers.query import Terms
@@ -103,6 +104,16 @@ class Dataset(BaseModel):
         return self.slug
 
     @property
+    def url(self):
+        return reverse("search:dataset", kwargs={"uuid": self.uuid, "slug": self.slug})
+
+    def preview_url(self, datafile):
+        return reverse(
+            "search:preview",
+            kwargs={"dataset_uuid": self.uuid, "slug": self.slug, "datafile_uuid": datafile.uuid},
+        )
+
+    @property
     def datafiles(self):
         return [resource for resource in self.resources if resource.resource_type != "supporting-document"]
 
@@ -161,6 +172,10 @@ class DatasetSearchResult(BaseModel):
     @property
     def organisation(self):
         return self.organisations[0]
+
+    @property
+    def url(self):
+        return reverse("search:dataset", kwargs={"uuid": self.uuid, "slug": self.slug})
 
 
 class CollectionSearchResult(BaseModel):
