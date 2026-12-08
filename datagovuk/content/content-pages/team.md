@@ -10,7 +10,7 @@ If you want to contact the team, please complete our [feedback form](https://for
 
 Adam Shimali – Technical Architect
 
-Adrian Adamson – Junior Frontend Developer
+Adrian Adamson – Frontend Developer
 
 Amar Puttana – Site Reliability Engineer
 
@@ -26,7 +26,7 @@ Gemma Dugdale – Content Designer
 
 Joe Lanman – Senior Designer
 
-Ken Tsang – Lead Developer
+Ken Tsang – Senior Developer
 
 Kita De Souza – User Researcher
 
