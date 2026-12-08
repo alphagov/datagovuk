@@ -1,9 +1,9 @@
 ---
-title: UK earnings and working hours
+title: Earnings and working hours
 
 websites:
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours
-    link-text: ONS earnings and working hours
+    link-text: Earnings and working hours
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/averageweeklyearnings/current
     link-text: Average Weekly Earnings in Great Britain
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/realtimeinformationstatisticsreferencetableseasonallyadjusted
