@@ -4,15 +4,15 @@ title: Earnings and working hours
 websites:
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours
     link-text: Earnings and working hours
+api:
+dataset:
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/averageweeklyearnings/current
     link-text: Average Weekly Earnings in Great Britain
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/realtimeinformationstatisticsreferencetableseasonallyadjusted
     link-text: Pay As You Earn Real Time Information (RTI)
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/earningsandworkinghours/datasets/ashe1997to2015selectedestimates
     link-text: Annual Survey of Hours and Earnings (ASHE)
-api:
-dataset:
-
+ 
 page-last-reviewed: "2026-12-04"
 
 visualisation-data:
