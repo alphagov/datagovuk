@@ -3,7 +3,7 @@ title: Unemployment
 
 websites:
   - url: https://www.ons.gov.uk/employmentandlabourmarket/peoplenotinwork/unemployment
-    link-text: ONS unemployment
+    link-text: Unemployment
 api:
 dataset:
   url: https://www.ons.gov.uk/employmentandlabourmarket/peopleinwork/employmentandemployeetypes/datasets/summaryoflabourmarketstatistics/current
