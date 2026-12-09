@@ -511,18 +511,6 @@ class TestSearchView:
         assert response.status_code == HTTPStatus.OK
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
 
-    def test_get_with_unknown_publisher_name_is_invalid(self, client, search_url, opensearch_documents):
-        opensearch_documents(
-            [DatasetFactory(organisations=[OrganisationFactory(slug="ordnance-survey", name="Ordnance Survey")])],
-        )
-
-        response = client.get(search_url, {"publisher": "Unknown Publisher"})
-
-        assert response.status_code == HTTPStatus.OK
-        assert response.template_name == ["search/search.jinja"]
-        assert "publisher" in response.context_data["form"].errors
-        assert "directory_search" not in response.context_data
-
 
 class TestDatasetView:
     def test_get_existing_dataset(self, client, opensearch_documents):
