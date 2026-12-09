@@ -155,7 +155,7 @@ class DatasetView(TemplateView):
         dataset_uuid = self.kwargs["uuid"]
         document = get_directory_document_by_uuid(dataset_uuid)
         if not document:
-            message = f"Active dataset {dataset_uuid} not found"
+            message = f"Active dataset {dataset_uuid} ({self.kwargs['slug']}) not found"
             raise Http404(message)
         context["doc"] = document
         context["publisher_search_url"] = (
