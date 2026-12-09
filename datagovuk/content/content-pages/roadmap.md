@@ -54,7 +54,7 @@ As we add more curated data, we need to make sure collections are still easy to 
 
 ### How APIs are presented
 
-Some datasets are available through APIs and more are being added. Our user reserach shows many users want to access data via APIs. It also shows our service makes data APIs hard to find. We plan to make it easy to find and understand how to use data APIs.
+Some datasets are available through APIs and more are being added. Our user research shows many users want to access data via APIs. It also shows our service makes data APIs hard to find. We plan to make it easy to find and understand how to use data APIs.
 
 ### Other parts of the publisher experience
 
@@ -108,7 +108,7 @@ We brought together guidance on managing, sharing and using public sector data i
 The original data directory went without regular maintenance for several years. This led to broken links and out-of-date content. We identified the most significant problems and:
 
 - removed over 60,000 broken links
-- hid pages without data links behind a filter, so that serach results show you data which is available
+- hid pages without data links behind a filter, so that search results show you data which is available
 - resolved errors with automatic harvesters from key other services
 - fixed backend errors to make the service faster and more stable
 
@@ -118,5 +118,5 @@ We started sharing our plans and progress publicly. This is so that you can see 
 
 - published this roadmap and our data curation process
 - set up user feedback forms and metrics and effective ways to monitor service performance
-- completed our first baselining survey to understand user experiences priorr to transformation
+- completed our first baselining survey to understand user experiences prior to transformation
 - completed benchmarking reserach 6 months after to understand any changes in user satisfaction
