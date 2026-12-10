@@ -19,6 +19,12 @@
   }
 }
 
+// The curated collections above the dataset results. The last item or the "Show more" button supplies the space above
+// the border, so it is the same whichever of them ends the section.
+.datagovuk-search-collections {
+  border-bottom: 1px solid var(--govuk-border-colour);
+}
+
 .datagovuk-search-facets-group__heading {
   text-transform: uppercase;
   color: $datagovuk-grey;
