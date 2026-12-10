@@ -51,7 +51,7 @@
     {% endif %}
   </head>
 
-  <body class="govuk-template__body{% if is_feature_flag_enabled(FEATURE_FLAGS.SEARCH_V2) %} datagovuk-feature-search-v2{% endif %}">
+  <body class="govuk-template__body{% block body_classes %}{% endblock body_classes %}{% if is_feature_flag_enabled(FEATURE_FLAGS.SEARCH_V2) %} datagovuk-feature-search-v2{% endif %}">
     <script nonce="{{csp_nonce}}">document.body.className += ' js-enabled' + ('noModule' in HTMLScriptElement.prototype ? ' govuk-frontend-supported' : '');</script>
 
     <div id="global-cookie-message"

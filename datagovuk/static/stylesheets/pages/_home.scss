@@ -21,6 +21,62 @@
     color: #583F38;
 }
 
+/* search-v2 feature flag: hero with a search box. Replace .datagovuk-home-hero with this when the flag is removed. */
+
+/* Soft coloured glows behind the header and hero, positioned from the centre of the page */
+.datagovuk-feature-search-v2.datagovuk-template__body--home {
+    background-image:
+        url(static('images/home-hero-glow-pink.svg')),
+        url(static('images/home-hero-glow-green.svg'));
+    background-repeat: no-repeat;
+    background-size: 999px 889px, 1002px 1478px;
+    background-position: calc(50% - 19px) 13px, calc(50% - 295px) -477px;
+}
+
+.datagovuk-home-search-hero {
+    padding: 0 0 20px;
+    margin-bottom: 50px;
+    text-align: center;
+}
+
+.datagovuk-home-search-hero .datagovuk-home-search-hero__heading {
+    max-width: 560px;
+    margin: 0 auto 30px;
+    color: $datagovuk-dark-pink;
+    /* Even out the lines on small screens. Turned off on desktop, where it would undo the design's line breaks */
+    text-wrap: balance;
+}
+
+/* Fill the heading text with the hero image where the browser supports it */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+    .datagovuk-home-search-hero .datagovuk-home-search-hero__heading {
+        background-image: url(static('images/home-hero-heading-fill.webp'));
+        background-size: 1479px 986px;
+        background-position: calc(50% + 9px) calc(50% + 30px);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+    }
+}
+
+.datagovuk-home-search-hero .datagovuk-search {
+    max-width: 642px;
+    margin: 0 auto 25px;
+}
+
+.datagovuk-home-search-hero .datagovuk-home-search-hero__about {
+    margin-bottom: 0;
+}
+
+.datagovuk-home-search-hero .datagovuk-home-search-hero__link:link,
+.datagovuk-home-search-hero .datagovuk-home-search-hero__link:visited {
+    color: $datagovuk-dark-pink;
+}
+
+.datagovuk-home-search-hero .datagovuk-home-search-hero__link:focus {
+    color: $datagovuk-black;
+}
+
  .datagovuk-home-section {
     margin-bottom: 50px;
  }
@@ -125,6 +181,25 @@
     .datagovuk-home-hero {
         padding: 80px 40px;
         margin-bottom: 60px;
+    }
+
+    /* With the header and main spacing, this gives the design's 73px between the logo and the heading */
+    .datagovuk-home-search-hero {
+        padding: 22px 0 35px;
+    }
+
+    .datagovuk-home-search-hero .datagovuk-home-search-hero__heading {
+        margin-bottom: 46px;
+        line-height: 70px;
+        text-wrap: wrap;
+    }
+
+    .datagovuk-home-search-hero .datagovuk-search {
+        margin-bottom: 37px;
+    }
+
+    .datagovuk-home-search-hero .datagovuk-home-search-hero__about {
+        font-size: 20px;
     }
 
     .datagovuk-home-collections__description {
