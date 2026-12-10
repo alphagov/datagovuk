@@ -1,14 +1,12 @@
-<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="987.939" height="630.7" viewBox="0 0 987.939 630.7" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g id="Ellipse 22" opacity="0.58" filter="url(#filter0_f_0_4)">
-<ellipse cx="493.97" cy="315.35" rx="219.97" ry="41.3501" fill="url(#paint0_linear_0_4)"/>
+<svg width="986.665" height="637.24" viewBox="0 0 986.665 637.24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g opacity="0.58" filter="url(#glow-pink-blur)">
+<ellipse cx="493.332" cy="318.62" rx="219.97" ry="41.3501" transform="rotate(4.44255 493.332 318.62)" fill="url(#glow-pink-gradient)"/>
 </g>
 <defs>
-<filter id="filter0_f_0_4" x="0" y="0" width="987.939" height="630.7" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
-<feGaussianBlur stdDeviation="137" result="effect1_foregroundBlur_0_4"/>
+<filter id="glow-pink-blur" x="0" y="0" width="986.665" height="637.24" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feGaussianBlur stdDeviation="137"/>
 </filter>
-<linearGradient id="paint0_linear_0_4" x1="274" y1="315.35" x2="713.939" y2="315.35" gradientUnits="userSpaceOnUse">
+<linearGradient id="glow-pink-gradient" x1="273.362" y1="318.62" x2="713.302" y2="318.62" gradientUnits="userSpaceOnUse">
 <stop stop-color="#C27A9A"/>
 <stop offset="1" stop-color="#FFDC73"/>
 </linearGradient>

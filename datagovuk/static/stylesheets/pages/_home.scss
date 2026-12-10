@@ -23,14 +23,16 @@
 
 /* search-v2 feature flag: hero with a search box. Replace .datagovuk-home-hero with this when the flag is removed. */
 
-/* Soft coloured glows behind the header and hero, positioned from the centre of the page */
+/* Soft coloured glows behind the header and hero, from the design. Each SVG is the blurred, rotated ellipse on a canvas
+   the size of its blur. They are placed by their centres, offset from the centre of the page, and moved up 48px from
+   the design because the logo sits 48px higher on the page than in the design. */
 .datagovuk-feature-search-v2.datagovuk-template__body--home {
     background-image:
         url(static('images/home-hero-glow-pink.svg')),
         url(static('images/home-hero-glow-green.svg'));
     background-repeat: no-repeat;
-    background-size: 999px 889px, 1002px 1478px;
-    background-position: calc(50% - 19px) 13px, calc(50% - 295px) -477px;
+    background-size: 986.665px 637.24px, 994.35px 741.75px;
+    background-position: calc(50% - 25.31px) 138.6px, calc(50% - 295.31px) -223.66px;
 }
 
 .datagovuk-home-search-hero {
@@ -47,12 +49,11 @@
     text-wrap: balance;
 }
 
-/* Fill the heading text with the hero image where the browser supports it */
+/* Fill the heading text with a diagonal gradient where the browser supports it: dark brown at the top left, through
+   teal, to burnt orange at the bottom right. It stretches with the heading, so it stays in place as the text wraps. */
 @supports (background-clip: text) or (-webkit-background-clip: text) {
     .datagovuk-home-search-hero .datagovuk-home-search-hero__heading {
-        background-image: url(static('images/home-hero-heading-fill.webp'));
-        background-size: 1479px 986px;
-        background-position: calc(50% + 9px) calc(50% + 30px);
+        background-image: linear-gradient(135deg, #4a2f24 0%, #0b4058 45%, #6b3f2a 70%, #a35a00 100%);
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
