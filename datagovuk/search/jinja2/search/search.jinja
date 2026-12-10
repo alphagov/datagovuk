@@ -127,8 +127,7 @@
     <section id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column" aria-label="Search results">
       {% if search_made %}
         {% if collection_search.total > 0 %}
-          <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
-          <p class="govuk-body datagovuk-body">Selected by the National Data Library team</p>
+          <h2 class="govuk-heading-m datagovuk-heading-m">From the collections</h2>
           <ul class="datagovuk-search-results">
             {% for doc in collection_search.docs %}
               <li class="datagovuk-search-results__item">
