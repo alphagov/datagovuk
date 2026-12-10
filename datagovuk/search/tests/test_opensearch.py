@@ -6,8 +6,9 @@ from django.core.cache import cache
 from pydantic import ValidationError
 
 from datagovuk.search.opensearch import (
-    Collection,
+    CollectionSearchResult,
     Dataset,
+    DatasetSearchResult,
     Licence,
     Resource,
     get_directory_document_by_slug,
@@ -252,9 +253,17 @@ def test_search_for_collections_returns_raw_response_and_documents_in_hit_order(
 
     result = search("rail").collection
 
-    assert all(isinstance(doc, Collection) for doc in result.docs)
+    assert all(isinstance(doc, CollectionSearchResult) for doc in result.docs)
     assert _slugs(result.docs) == [hit["_source"]["slug"] for hit in result.response["hits"]["hits"]]
     assert len(result.docs) == len(result.response["hits"]["hits"])
+
+
+def test_search_for_collections_only_fetches_search_result_fields(opensearch_documents):
+    opensearch_documents([CollectionFactory(title="Rail collection")])
+
+    result = search("rail").collection
+
+    assert result.response["hits"]["hits"][0]["_source"].keys() == set(CollectionSearchResult.model_fields)
 
 
 def test_search_for_collections_without_hits_returns_no_documents(opensearch_documents):
@@ -499,9 +508,17 @@ def test_search_for_datasets_returns_raw_response_and_documents_in_hit_order(ope
 
     result = search("rail").directory
 
-    assert all(isinstance(doc, Dataset) for doc in result.docs)
+    assert all(isinstance(doc, DatasetSearchResult) for doc in result.docs)
     assert _slugs(result.docs) == [hit["_source"]["slug"] for hit in result.response["hits"]["hits"]]
     assert len(result.docs) == len(result.response["hits"]["hits"])
+
+
+def test_search_for_datasets_only_fetches_search_result_fields(opensearch_documents):
+    opensearch_documents([DatasetFactory(title="Rail dataset")])
+
+    result = search("rail").directory
+
+    assert result.response["hits"]["hits"][0]["_source"].keys() == set(DatasetSearchResult.model_fields)
 
 
 def test_search_for_datasets_without_hits_returns_no_documents(opensearch_documents):
