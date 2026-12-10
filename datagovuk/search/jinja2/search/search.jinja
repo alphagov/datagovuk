@@ -129,9 +129,9 @@
     <section id="datagovuk-search-results" class="govuk-grid-column-two-thirds datagovuk-grid-column" aria-label="Search results">
       {% if search_made %}
         {% if collection_search.total > 0 %}
-          <h2 class="govuk-heading-m datagovuk-heading-m">From the collections</h2>
-          <ul class="datagovuk-search-results">
-            {% for doc in collection_search.docs %}
+          <div class="datagovuk-search-collections govuk-!-margin-bottom-6">
+            <h2 class="govuk-heading-m datagovuk-heading-m">From the collections</h2>
+            {% macro collection_item(doc) %}
               <li class="datagovuk-search-results__item">
                 <h2 class="govuk-body datagovuk-body">
                   <a href="{{ url('collections:collection_page', kwargs={'collection_name': doc.collection, 'collection_page_name': doc.slug}) }}"
@@ -139,9 +139,29 @@
                 </h2>
                 <div class="govuk-body datagovuk-body-s datagovuk-!-colour-grey">{{ doc.description | truncate(200) }}</div>
               </li>
-            {% endfor %}
-          </ul>
-          <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
+            {% endmacro %}
+            {% set visible_collection_count = 2 %}
+            <ul class="datagovuk-search-results">
+              {% for doc in collection_search.docs[:visible_collection_count] %}{{ collection_item(doc) }}{% endfor %}
+            </ul>
+            {% if collection_search.docs | length > visible_collection_count %}
+              {# The toggle sets display: block on this div #}
+              <div id="collections-rest">
+                <ul class="datagovuk-search-results">
+                  {% for doc in collection_search.docs[visible_collection_count:] %}{{ collection_item(doc) }}{% endfor %}
+                </ul>
+              </div>
+              {{ govukButton({
+                "text": "Show more",
+                "type": "button",
+                "classes": "datagovuk-button datagovuk-button--secondary datagovuk-button--small datagovuk-visibility-toggle govuk-!-margin-bottom-6",
+                "attributes": {
+                  "aria-controls": "collections-rest",
+                  "data-hide-text": "Show less"
+                }
+              }) }}
+            {% endif %}
+          </div>
         {% endif %}
         {% if directory_search.total > 0 %}
           <div class="datagovuk-search__results-header">
