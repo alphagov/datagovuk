@@ -176,6 +176,12 @@ def test_dataset_licence_is_converted_to_licence():
     assert dataset.licence == Licence(slug="uk-ogl", title="Open Government Licence", url="https://example.com")
 
 
+def test_dataset_resources_formats_drops_blank_and_unrecognised_values_and_duplicates_and_sorts():
+    dataset = Dataset(**DatasetFactory(resources_formats=["XLS", "", " ", "CSV", "XLS", None, "NOT A FORMAT"]))
+
+    assert dataset.resources_formats == ["CSV", "XLS"]
+
+
 def test_get_opensearch_client_connects_to_configured_cluster():
     client = get_opensearch_client()
 

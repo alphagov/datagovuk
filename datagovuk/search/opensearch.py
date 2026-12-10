@@ -9,7 +9,7 @@ from django.conf import settings
 from opensearchpy import AWSV4SignerAuth, MultiSearch, OpenSearch, Q, RequestsHttpConnection, Search
 from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
 from opensearchpy.helpers.query import Terms
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .constants import FormatChoices
 
@@ -19,6 +19,15 @@ from .constants import FormatChoices
 MAX_RESULT_WINDOW = 100_000
 ORGANISATION_CACHE_SECONDS = 60 * 60
 EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
+
+
+def is_known_format(value):
+    """
+    Whether a format is one we offer as a filter. Blank and unrecognised formats are left out wherever formats
+    are listed, so the facet and the results always agree.
+    """
+    value = (value or "").strip().upper()
+    return bool(value) and value in FormatChoices.values
 
 
 class Organisation(BaseModel):
@@ -79,12 +88,21 @@ class Dataset(BaseModel):
     updated_at: datetime
     additional_information: dict = Field(default_factory=dict)
     resources: list[Resource] = Field(default_factory=list)
+    resources_formats: list[str | None] = Field(default_factory=list)
     topic: str | None = None
     licence: Licence | None = None
     licence_custom: str | None = None
     contact_email: str | None = None
     foi_email: str | None = None
     foi_web: str | None = None
+
+    @field_validator("resources_formats")
+    @classmethod
+    def clean_resources_formats(cls, formats):
+        """
+        The index can hold blank, repeated or unrecognised formats, so keep each known format once, sorted.
+        """
+        return sorted({format_.strip() for format_ in formats if is_known_format(format_)})
 
     @property
     def name(self):
@@ -305,7 +323,7 @@ def _get_directory_facets(response):
         "format": [
             {"value": value, "label": value, "count": count}
             for value, count, _ in facets.format
-            if value and value.upper() in FormatChoices.values
+            if is_known_format(value)
         ],
         "open_government_licence_only": [
             {"value": value, "label": "Open Government Licence", "count": count}
