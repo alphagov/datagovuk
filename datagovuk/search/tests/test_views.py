@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 from django.urls import reverse
 
-from datagovuk.search.opensearch import Collection, Dataset
+from datagovuk.search.opensearch import CollectionSearchResult, Dataset, DatasetSearchResult
 
 from .factories import CollectionFactory, DatasetFactory, OrganisationFactory, ResourceFactory
 
@@ -37,8 +37,8 @@ class TestSearchView:
         assert context["search_query"] == "rail"
         assert [doc.slug for doc in context["directory_search"].docs] == ["rail-data"]
         assert [doc.slug for doc in context["collection_search"].docs] == ["rail-collection"]
-        assert all(isinstance(doc, Dataset) for doc in context["directory_search"].docs)
-        assert all(isinstance(doc, Collection) for doc in context["collection_search"].docs)
+        assert all(isinstance(doc, DatasetSearchResult) for doc in context["directory_search"].docs)
+        assert all(isinstance(doc, CollectionSearchResult) for doc in context["collection_search"].docs)
         assert context["directory_search"].total == 1
         assert context["collection_search"].total == 1
 

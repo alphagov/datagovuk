@@ -126,16 +126,27 @@ class Dataset(BaseModel):
         return self.organisations[0]
 
 
-class Collection(BaseModel):
-    uuid: str
+class DatasetSearchResult(BaseModel):
+    """A single dataset hit in search results, with only the fields the results list displays."""
+
+    slug: str
+    title: str
+    description: str
+    organisations: list[Organisation] = Field(default_factory=list)
+    updated_at: datetime
+
+    @property
+    def organisation(self):
+        return self.organisations[0]
+
+
+class CollectionSearchResult(BaseModel):
+    """A single collection hit in search results, with only the fields the results list displays."""
+
     slug: str
     collection: str | None = None
     title: str
-    description_raw: str
     description: str
-    organisations: list[Organisation] = Field(default_factory=list)
-    created_at: datetime
-    updated_at: datetime
 
 
 @dataclass(frozen=True)
@@ -312,7 +323,11 @@ def _search_collections(query, filters=None):
     if not filters:
         filters = {}
 
-    search = Search(index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+    search = (
+        Search(index=settings.OPENSEARCH_COLLECTIONS_INDEX)
+        .source(list(CollectionSearchResult.model_fields))
+        .extra(size=2)
+    )
     if query and query.strip():
         search = search.query(
             "simple_query_string",
@@ -343,13 +358,15 @@ def search(query, filters=None, start=0, rows=20, sort="best"):
     # Only search collections if we are getting results for the first page
     is_collections_search = start == 0
     search_directory = _search_directory(query, filters, sort)
-    multisearch = multisearch.add(search_directory.built_search()[start : start + rows])
+    multisearch = multisearch.add(
+        search_directory.built_search().source(list(DatasetSearchResult.model_fields))[start : start + rows],
+    )
     if is_collections_search:
         multisearch = multisearch.add(_search_collections(query, filters))
     response = multisearch.execute()
     directory_response = search_directory.wrap_response(response[0].to_dict())
     raw_directory_response = directory_response.to_dict()
-    directory_documents = [Dataset(**hit["_source"]) for hit in raw_directory_response["hits"]["hits"]]
+    directory_documents = [DatasetSearchResult(**hit["_source"]) for hit in raw_directory_response["hits"]["hits"]]
     directory_result = DirectorySearchResult(
         response=raw_directory_response,
         docs=directory_documents,
@@ -358,7 +375,7 @@ def search(query, filters=None, start=0, rows=20, sort="best"):
     collection_result = SearchResult(response=EMPTY_RESPONSE, docs=[])
     if is_collections_search:
         collection_response = response[1].to_dict()
-        collection_documents = [Collection(**hit["_source"]) for hit in collection_response["hits"]["hits"]]
+        collection_documents = [CollectionSearchResult(**hit["_source"]) for hit in collection_response["hits"]["hits"]]
         collection_result = SearchResult(response=collection_response, docs=collection_documents)
     return CombinedSearchResult(directory=directory_result, collection=collection_result)
 
