@@ -19,7 +19,6 @@ from datagovuk.search.opensearch import (
 
 from .factories import CollectionFactory, DatasetFactory, OrganisationFactory, ResourceFactory
 
-COLLECTION_RESULTS = 2
 DIRECTORY_RESULTS = 20
 EXTRA_RESULTS = 3
 FILTERED_RESULTS = 2
@@ -287,13 +286,14 @@ def test_search_collections_only_returns_collection_documents(opensearch_documen
     assert _slugs(result.docs) == ["from-collection"]
 
 
-def test_search_collections_limits_documents_but_not_total(opensearch_documents):
-    opensearch_documents([CollectionFactory() for _ in range(COLLECTION_RESULTS + EXTRA_RESULTS)])
+def test_search_collections_returns_all_matching_documents(opensearch_documents):
+    collection_count = 5
+    opensearch_documents([CollectionFactory() for _ in range(collection_count)])
 
     result = search_collections("")
 
-    assert len(result.docs) == COLLECTION_RESULTS
-    assert result.total == COLLECTION_RESULTS + EXTRA_RESULTS
+    assert len(result.docs) == collection_count
+    assert result.total == collection_count
 
 
 @pytest.mark.parametrize(

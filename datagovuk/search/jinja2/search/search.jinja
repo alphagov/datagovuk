@@ -129,18 +129,37 @@
         {% if collection_search.total > 0 %}
           <h2 class="govuk-heading-m datagovuk-heading-m">Curated data</h2>
           <p class="govuk-body datagovuk-body">Selected by the National Data Library team</p>
+          {% macro collection_item(doc) %}
+            <li class="datagovuk-search-results__item">
+              <h2 class="govuk-body datagovuk-body">
+                <a href="{{ url('collections:collection_page', kwargs={'collection_name': doc.collection, 'collection_page_name': doc.slug}) }}"
+                   class="govuk-link datagovuk-link datagovuk-link--secondary">{{ doc.title }}</a>
+              </h2>
+              <div class="govuk-body datagovuk-body-s datagovuk-!-colour-grey">{{ doc.description | truncate(200) }}</div>
+            </li>
+          {% endmacro %}
+          {% set visible_collection_count = 2 %}
           <ul class="datagovuk-search-results">
-            {% for doc in collection_search.docs %}
-              <li class="datagovuk-search-results__item">
-                <h2 class="govuk-body datagovuk-body">
-                  <a href="{{ url('collections:collection_page', kwargs={'collection_name': doc.collection, 'collection_page_name': doc.slug}) }}"
-                     class="govuk-link datagovuk-link datagovuk-link--secondary">{{ doc.title }}</a>
-                </h2>
-                <div class="govuk-body datagovuk-body-s datagovuk-!-colour-grey">{{ doc.description | truncate(200) }}</div>
-              </li>
-            {% endfor %}
+            {% for doc in collection_search.docs[:visible_collection_count] %}{{ collection_item(doc) }}{% endfor %}
           </ul>
-          <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible" />
+          {% if collection_search.docs | length > visible_collection_count %}
+            {# The toggle sets display: block on this div #}
+            <div id="collections-rest">
+              <ul class="datagovuk-search-results">
+                {% for doc in collection_search.docs[visible_collection_count:] %}{{ collection_item(doc) }}{% endfor %}
+              </ul>
+            </div>
+            {{ govukButton({
+              "text": "Show more",
+              "type": "button",
+              "classes": "datagovuk-button datagovuk-button--secondary datagovuk-button--small datagovuk-visibility-toggle govuk-!-margin-bottom-0",
+              "attributes": {
+                "aria-controls": "collections-rest",
+                "data-hide-text": "Show less"
+              }
+            }) }}
+          {% endif %}
+          <hr class="govuk-section-break govuk-section-break--xl govuk-section-break--visible{{ ' govuk-!-margin-top-6' if collection_search.docs | length > visible_collection_count }}" />
         {% endif %}
         {% if directory_search.total > 0 %}
           <div class="datagovuk-search__results-header">

@@ -16,6 +16,9 @@ from .constants import FormatChoices
 # Results beyond this are unreachable: pagination is clipped. The indexer warns when the dataset count passes it;
 # we'd then need to raise the index setting or move to `search_after` (cursor) pagination.
 MAX_RESULT_WINDOW = 100_000
+# Safety cap on collection pages returned for a search. There are well under this many today (~90); all of them are
+# shown, behind a "Show more" button. Past this the extra pages are silently dropped, so raise it or paginate then.
+MAX_COLLECTION_RESULTS = 100
 ORGANISATION_CACHE_SECONDS = 10 * 60
 
 
@@ -177,7 +180,9 @@ def search_collections(query, filters=None):
     if not filters:
         filters = {}
 
-    search = Search(using=opensearch_client, index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+    search = Search(using=opensearch_client, index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(
+        size=MAX_COLLECTION_RESULTS,
+    )
     if query and query.strip():
         search = search.query(
             "simple_query_string",
