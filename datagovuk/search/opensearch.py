@@ -1,3 +1,4 @@
+import functools
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -169,15 +170,20 @@ def get_opensearch_client():
     )
 
 
-# singleton client; such that the same client/connection pool is shared between multiple requests/threads
-opensearch_client = get_opensearch_client()
+@functools.cache
+def get_shared_opensearch_client():
+    """
+    The client shared between requests and threads, so they reuse its connection pool. It is created on first use,
+    not at import, so that pages which don't search still work where OpenSearch isn't configured (e.g. Heroku).
+    """
+    return get_opensearch_client()
 
 
 def search_collections(query, filters=None):
     if not filters:
         filters = {}
 
-    search = Search(using=opensearch_client, index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+    search = Search(using=get_shared_opensearch_client(), index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
     if query and query.strip():
         search = search.query(
             "simple_query_string",
@@ -279,7 +285,7 @@ class DirectorySearch(FacetedSearch):
         )
 
     def search(self):
-        search = Search(using=opensearch_client, index=settings.OPENSEARCH_DATASETS_INDEX)
+        search = Search(using=get_shared_opensearch_client(), index=settings.OPENSEARCH_DATASETS_INDEX)
         return search.response_class(FacetedResponse).extra(size=20, track_total_hits=True)
 
     def query(self, search, query):
@@ -330,7 +336,7 @@ def search_directory(query, filters=None, start=0, rows=20, sort="best"):
 def get_organisation_slugs_by_name():
     # `organisations` isn't a nested field, so aggregating over name and slug together would pair every name with
     # every slug on datasets with several organisations. Instead, take the name from one dataset per slug.
-    response = opensearch_client.search(
+    response = get_shared_opensearch_client().search(
         index=settings.OPENSEARCH_DATASETS_INDEX,
         body={
             "size": 0,
@@ -363,7 +369,7 @@ def get_directory_document_by_slug(slug):
         "size": 1,
     }
 
-    response = opensearch_client.search(index=settings.OPENSEARCH_DATASETS_INDEX, body=query_body)
+    response = get_shared_opensearch_client().search(index=settings.OPENSEARCH_DATASETS_INDEX, body=query_body)
 
     hits = response["hits"]["hits"]
     if not hits:
