@@ -1,0 +1,79 @@
+/* Rounded search box with the submit button inside the input, at its right-hand end */
+.datagovuk-search__field {
+    position: relative;
+}
+
+.datagovuk-search .datagovuk-search__input {
+    height: 52px;
+    padding: 0 60px 0 20px;
+    border: 1px solid rgba($datagovuk-dark-pink, 0.5);
+    border-radius: 999px;
+    background-color: $datagovuk-white;
+    box-shadow: 0 0 14px 0 rgba($datagovuk-pink, 0.1);
+
+    &:focus {
+        box-shadow: inset 0 0 0 2px;
+    }
+}
+
+.datagovuk-search__button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background-color: $datagovuk-light-pink;
+    cursor: pointer;
+    transform: translateY(-50%);
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 30px;
+        height: 30px;
+        background-color: $datagovuk-dark-pink;
+        -webkit-mask: url(static('images/icons/search.svg')) no-repeat center / contain;
+        mask: url(static('images/icons/search.svg')) no-repeat center / contain;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+    }
+
+    &:hover {
+        background-color: darken($datagovuk-light-pink, 4%);
+    }
+
+    &:focus {
+        outline: 3px solid transparent;
+        background-color: $datagovuk-yellow;
+        box-shadow: 0 0 0 2px $datagovuk-black;
+    }
+
+    &:focus::before {
+        background-color: $datagovuk-black;
+    }
+}
+
+/* Larger search box, e.g. in the home page hero */
+.datagovuk-search--large {
+    .datagovuk-search__input {
+        height: 68px;
+        padding: 0 72px 0 28px;
+    }
+
+    .datagovuk-search__button {
+        right: 8px;
+        width: 52px;
+        height: 52px;
+    }
+
+    .datagovuk-search__button::before {
+        width: 36px;
+        height: 36px;
+    }
+}
