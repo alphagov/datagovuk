@@ -111,7 +111,10 @@ class SearchView(GETFormView, PaginationMixin):
         if "topic" in get_params:
             get_params["topic"] = slugify(get_params["topic"])
         if "publisher" in get_params:
-            get_params["publisher"] = self._translate_directory_publisher(get_params["publisher"])
+            publisher = get_params["publisher"]
+            slugified_publisher = slugify(publisher)
+            if publisher != slugified_publisher:
+                get_params["publisher"] = self._translate_directory_publisher(publisher)
 
     def get(self, request, *args, **kwargs):
         translated_get_params = request.GET.copy()

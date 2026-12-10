@@ -511,6 +511,26 @@ class TestSearchView:
         assert response.status_code == HTTPStatus.OK
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
 
+    def test_get_with_publisher_slug_does_not_look_up_organisation_slugs(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+    ):
+        opensearch_documents(
+            [
+                DatasetFactory(slug="wanted", organisations=[OrganisationFactory(slug="ordnance-survey")]),
+                DatasetFactory(slug="other", organisations=[OrganisationFactory(slug="other")]),
+            ],
+        )
+
+        with patch("datagovuk.search.views.get_organisation_slugs_by_name") as mock_get_organisation_slugs_by_name:
+            response = client.get(search_url, {"publisher": "ordnance-survey"})
+
+        mock_get_organisation_slugs_by_name.assert_not_called()
+        assert response.status_code == HTTPStatus.OK
+        assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["wanted"]
+
 
 class TestDatasetView:
     def test_get_existing_dataset(self, client, opensearch_documents):
