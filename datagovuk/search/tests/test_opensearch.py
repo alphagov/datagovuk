@@ -13,6 +13,7 @@ from datagovuk.search.opensearch import (
     get_directory_document_by_slug,
     get_opensearch_client,
     get_organisation_slugs_by_name,
+    get_shared_opensearch_client,
     search_collections,
     search_directory,
 )
@@ -180,6 +181,10 @@ def test_get_opensearch_client_connects_to_configured_cluster():
     client = get_opensearch_client()
 
     assert client.ping() is True
+
+
+def test_get_shared_opensearch_client_returns_the_same_client_each_time():
+    assert get_shared_opensearch_client() is get_shared_opensearch_client()
 
 
 def test_search_collections_matches_on_title(opensearch_documents):

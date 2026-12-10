@@ -1,0 +1,14 @@
+<svg width="994.35" height="741.75" viewBox="0 0 994.35 741.75" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g opacity="0.58" filter="url(#glow-green-blur)">
+<ellipse cx="497.175" cy="370.875" rx="219.97" ry="41.3501" transform="rotate(-15 497.175 370.875)" fill="url(#glow-green-gradient)"/>
+</g>
+<defs>
+<filter id="glow-green-blur" x="0" y="0" width="994.35" height="741.75" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feGaussianBlur stdDeviation="137"/>
+</filter>
+<linearGradient id="glow-green-gradient" x1="277.205" y1="370.875" x2="717.145" y2="370.875" gradientUnits="userSpaceOnUse">
+<stop stop-color="#00890B"/>
+<stop offset="1" stop-color="#026BDB"/>
+</linearGradient>
+</defs>
+</svg>

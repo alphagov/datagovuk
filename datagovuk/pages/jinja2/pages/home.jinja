@@ -1,6 +1,13 @@
 {% extends "base.jinja" %}
 
-{% from "macros/common.jinja" import cta_button %}
+{% from "macros/common.jinja" import cta_button, search_form %}
+
+{# The home page has its own search box in the hero, so the header does not need one #}
+{% set hide_header_search = true %}
+
+{% block body_classes %}
+  datagovuk-template__body--home
+{% endblock body_classes %}
 
 {% block page_title %}
   National Data Library - The home of UK public data - data.gov.uk
@@ -12,15 +19,29 @@
 
 {% block main %}
   <div class="govuk-width-container datagovuk-width-container">
-    <div class="datagovuk-home-hero">
-      <h1 class="govuk-heading-xl datagovuk-heading-xl datagovuk-home-hero__heading">
-        The home of UK public data to inform decisions and build services
-      </h1>
-      <p class="govuk-body datagovuk-body">
-        <a href="{{ url('pages:about') }}" class="govuk-link datagovuk-link datagovuk-home-hero__link">Find out more
-        about the National Data Library</a>
-      </p>
-    </div>
+    {% if is_feature_flag_enabled(FEATURE_FLAGS.SEARCH_V2) %}
+      <div class="datagovuk-home-search-hero">
+        <h1 class="govuk-heading-xl datagovuk-heading-xl datagovuk-home-search-hero__heading">
+          {# The non-breaking space keeps "and" off the second line on desktop, as in the design #}
+          Discover UK public data to inform decisions and&nbsp;build services
+        </h1>
+        {{ search_form("datagovuk-home-search", placeholder="Search", modifier="large") }}
+        <p class="govuk-body datagovuk-body datagovuk-home-search-hero__about">
+          <a href="{{ url('pages:about') }}" class="govuk-link datagovuk-link datagovuk-home-search-hero__link">Find out
+          more about the National Data Library</a>
+        </p>
+      </div>
+    {% else %}
+      <div class="datagovuk-home-hero">
+        <h1 class="govuk-heading-xl datagovuk-heading-xl datagovuk-home-hero__heading">
+          The home of UK public data to inform decisions and build services
+        </h1>
+        <p class="govuk-body datagovuk-body">
+          <a href="{{ url('pages:about') }}" class="govuk-link datagovuk-link datagovuk-home-hero__link">Find out more
+          about the National Data Library</a>
+        </p>
+      </div>
+    {% endif %}
 
     <nav class="datagovuk-home-collections datagovuk-home-section" aria-labelledby="collections-heading">
       <h2 id="collections-heading" class="govuk-heading-l datagovuk-heading-l datagovuk-home-collections__heading">
