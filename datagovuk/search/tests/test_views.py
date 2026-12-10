@@ -237,6 +237,31 @@ class TestSearchView:
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["directory_search"].docs[0].organisation.name == "First publisher"
 
+    def test_result_shows_each_format_once(self, client, search_url, opensearch_documents):
+        resources = [ResourceFactory(format="CSV"), ResourceFactory(format="CSV"), ResourceFactory(format="XLS")]
+        opensearch_documents([DatasetFactory(title="Rail timetables", resources=resources)])
+
+        response = client.get(search_url, {"query": "rail"})
+
+        assert response.context_data["directory_search"].docs[0].resources_formats == ["CSV", "XLS"]
+        assert "CSV, XLS" in response.content.decode()
+
+    def test_result_with_many_formats_summarises_the_rest(self, client, search_url, opensearch_documents):
+        formats = ["CSV", "HTML", "JSON", "KML", "PDF", "XLS", "XML"]
+        resources = [ResourceFactory(format=resource_format) for resource_format in formats]
+        opensearch_documents([DatasetFactory(title="Rail timetables", resources=resources)])
+
+        response = client.get(search_url, {"query": "rail"})
+
+        assert "CSV, HTML, JSON, KML, PDF +2 more" in response.content.decode()
+
+    def test_result_with_only_blank_formats_has_no_format_row(self, client, search_url, opensearch_documents):
+        opensearch_documents([DatasetFactory(title="Rail timetables", resources_formats=["", " "])])
+
+        response = client.get(search_url, {"query": "rail"})
+
+        assert "Format</div>" not in response.content.decode()
+
     def test_get_with_filters_filters_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
             [
