@@ -5,7 +5,7 @@ from datetime import datetime
 import boto3
 from cache_memoize import cache_memoize
 from django.conf import settings
-from opensearchpy import AWSV4SignerAuth, OpenSearch, Q, RequestsHttpConnection, Search
+from opensearchpy import AWSV4SignerAuth, MultiSearch, OpenSearch, Q, RequestsHttpConnection, Search
 from opensearchpy.helpers.faceted_search import Facet, FacetedResponse, FacetedSearch, TermsFacet
 from opensearchpy.helpers.query import Terms
 from pydantic import BaseModel, Field, model_validator
@@ -17,6 +17,7 @@ from .constants import FormatChoices
 # we'd then need to raise the index setting or move to `search_after` (cursor) pagination.
 MAX_RESULT_WINDOW = 100_000
 ORGANISATION_CACHE_SECONDS = 10 * 60
+EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
 
 
 class Organisation(BaseModel):
@@ -152,6 +153,12 @@ class DirectorySearchResult(SearchResult):
     facets: dict
 
 
+@dataclass(frozen=True)
+class CombinedSearchResult:
+    directory: DirectorySearchResult
+    collection: SearchResult
+
+
 def get_aws_sigv4_auth():
     session = boto3.Session()
     credentials = session.get_credentials()
@@ -171,33 +178,6 @@ def get_opensearch_client():
 
 # singleton client; such that the same client/connection pool is shared between multiple requests/threads
 opensearch_client = get_opensearch_client()
-
-
-def search_collections(query, filters=None):
-    if not filters:
-        filters = {}
-
-    search = Search(using=opensearch_client, index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
-    if query and query.strip():
-        search = search.query(
-            "simple_query_string",
-            query=query,
-            fields=[
-                "title^3",  # High relevance for exact/standard title matches
-                "title.english^2",  # Medium relevance for stemmed English title matches
-            ],
-        )
-
-    if filters.get("publisher"):
-        search = search.filter("term", organisations__slug=filters["publisher"])
-    if filters.get("format"):
-        search = search.filter("term", formats=filters["format"])
-    if filters.get("topic"):
-        search = search.filter("term", topic_slug=filters["topic"])
-
-    response = search.execute().to_dict()
-    documents = [Collection(**hit["_source"]) for hit in response["hits"]["hits"]]
-    return SearchResult(response=response, docs=documents)
 
 
 class MultiTermsFacet(Facet):
@@ -279,8 +259,18 @@ class DirectorySearch(FacetedSearch):
         )
 
     def search(self):
-        search = Search(using=opensearch_client, index=settings.OPENSEARCH_DATASETS_INDEX)
+        search = Search(index=settings.OPENSEARCH_DATASETS_INDEX)
         return search.response_class(FacetedResponse).extra(size=20, track_total_hits=True)
+
+    def built_search(self):
+        """The fully built search (query, filters, facets and sort), for running outside of execute()."""
+        return self._s
+
+    def wrap_response(self, raw_response):
+        """Wrap a raw response from built_search() so its facets resolve, as execute() would."""
+        response = FacetedResponse(self._s, raw_response)
+        response._faceted_search = self  # noqa: SLF001
+        return response
 
     def query(self, search, query):
         if query and query.strip():
@@ -318,12 +308,59 @@ def _get_directory_facets(response):
     }
 
 
-def search_directory(query, filters=None, start=0, rows=20, sort="best"):
+def _search_collections(query, filters=None):
+    if not filters:
+        filters = {}
+
+    search = Search(index=settings.OPENSEARCH_COLLECTIONS_INDEX).extra(size=2)
+    if query and query.strip():
+        search = search.query(
+            "simple_query_string",
+            query=query,
+            fields=[
+                "title^3",  # High relevance for exact/standard title matches
+                "title.english^2",  # Medium relevance for stemmed English title matches
+            ],
+        )
+
+    if filters.get("publisher"):
+        search = search.filter("term", organisations__slug=filters["publisher"])
+    if filters.get("format"):
+        search = search.filter("term", formats=filters["format"])
+    if filters.get("topic"):
+        search = search.filter("term", topic_slug=filters["topic"])
+
+    return search
+
+
+def _search_directory(query, filters=None, sort="best"):
     facet_filters = {name: value for name, value in (filters or {}).items() if name in DirectorySearch.facets and value}
-    response = DirectorySearch(query, filters=facet_filters, sort=sort)[start : start + rows].execute()
-    raw_response = response.to_dict()
-    documents = [Dataset(**hit["_source"]) for hit in raw_response["hits"]["hits"]]
-    return DirectorySearchResult(response=raw_response, docs=documents, facets=_get_directory_facets(response))
+    return DirectorySearch(query, filters=facet_filters, sort=sort)
+
+
+def search(query, filters=None, start=0, rows=20, sort="best"):
+    multisearch = MultiSearch(using=opensearch_client)
+    # Only search collections if we are getting results for the first page
+    is_collections_search = start == 0
+    search_directory = _search_directory(query, filters, sort)
+    multisearch = multisearch.add(search_directory.built_search()[start : start + rows])
+    if is_collections_search:
+        multisearch = multisearch.add(_search_collections(query, filters))
+    response = multisearch.execute()
+    directory_response = search_directory.wrap_response(response[0].to_dict())
+    raw_directory_response = directory_response.to_dict()
+    directory_documents = [Dataset(**hit["_source"]) for hit in raw_directory_response["hits"]["hits"]]
+    directory_result = DirectorySearchResult(
+        response=raw_directory_response,
+        docs=directory_documents,
+        facets=_get_directory_facets(directory_response),
+    )
+    collection_result = SearchResult(response=EMPTY_RESPONSE, docs=[])
+    if is_collections_search:
+        collection_response = response[1].to_dict()
+        collection_documents = [Collection(**hit["_source"]) for hit in collection_response["hits"]["hits"]]
+        collection_result = SearchResult(response=collection_response, docs=collection_documents)
+    return CombinedSearchResult(directory=directory_result, collection=collection_result)
 
 
 @cache_memoize(ORGANISATION_CACHE_SECONDS)

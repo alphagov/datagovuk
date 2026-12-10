@@ -12,15 +12,11 @@ from datagovuk.core.views import GETFormView, PaginationMixin
 from .forms import SearchForm
 from .opensearch import (
     MAX_RESULT_WINDOW,
-    SearchResult,
     get_directory_document_by_slug,
     get_organisation_slugs_by_name,
-    search_collections,
-    search_directory,
+    search,
 )
 from .preview_utils import fetch_csv
-
-EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
 
 # Each group is (key, heading, facet names). A facet's name is also the query string parameter it sets.
 FACET_GROUPS = [
@@ -130,13 +126,14 @@ class SearchView(GETFormView, PaginationMixin):
         query = form.cleaned_data.pop("query", "")
         page = self._get_page()
         sort = self._get_sort()
-        directory_search = search_directory(
+        search_results = search(
             query,
             filters=form.cleaned_data,
             start=(page - 1) * self.rows_per_page,
             rows=self.rows_per_page,
             sort=sort,
         )
+        directory_search = search_results.directory
         total = min(directory_search.total, MAX_RESULT_WINDOW)
         redirect = self.get_last_page_redirect(page, self.rows_per_page, total)
         if redirect:
@@ -145,11 +142,7 @@ class SearchView(GETFormView, PaginationMixin):
         params = {name: value for name, value in self.request.GET.dict().items() if name not in form.errors}
         facet_groups = _build_facet_groups(directory_search.facets, params)
         # Curated collections are only shown on the first page of results
-        collection_search = (
-            search_collections(query, filters=form.cleaned_data)
-            if page == 1
-            else SearchResult(response=EMPTY_RESPONSE, docs=[])
-        )
+        collection_search = search_results.collection
         context = self.get_context_data(
             search_made=True,
             search_query=query,
