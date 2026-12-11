@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 
 import boto3
 from cache_memoize import cache_memoize
@@ -177,6 +178,8 @@ def get_aws_sigv4_auth():
     return AWSV4SignerAuth(credentials, region)
 
 
+# singleton client; such that the same client/connection pool is shared between multiple requests/threads
+@lru_cache
 def get_opensearch_client():
     return OpenSearch(
         hosts=[settings.OPENSEARCH_URL],
@@ -185,10 +188,6 @@ def get_opensearch_client():
         connection_class=RequestsHttpConnection,
         http_auth=get_aws_sigv4_auth(),
     )
-
-
-# singleton client; such that the same client/connection pool is shared between multiple requests/threads
-opensearch_client = get_opensearch_client()
 
 
 class MultiTermsFacet(Facet):
@@ -354,7 +353,7 @@ def _search_directory(query, filters=None, sort="best"):
 
 
 def search(query, filters=None, start=0, rows=20, sort="best"):
-    multisearch = MultiSearch(using=opensearch_client)
+    multisearch = MultiSearch(using=get_opensearch_client())
     # Only search collections if we are getting results for the first page
     is_collections_search = start == 0
     search_directory = _search_directory(query, filters, sort)
@@ -384,7 +383,7 @@ def search(query, filters=None, start=0, rows=20, sort="best"):
 def get_organisation_slugs_by_name():
     # `organisations` isn't a nested field, so aggregating over name and slug together would pair every name with
     # every slug on datasets with several organisations. Instead, take the name from one dataset per slug.
-    response = opensearch_client.search(
+    response = get_opensearch_client().search(
         index=settings.OPENSEARCH_DATASETS_INDEX,
         body={
             "size": 0,
@@ -417,7 +416,7 @@ def get_directory_document_by_slug(slug):
         "size": 1,
     }
 
-    response = opensearch_client.search(index=settings.OPENSEARCH_DATASETS_INDEX, body=query_body)
+    response = get_opensearch_client().search(index=settings.OPENSEARCH_DATASETS_INDEX, body=query_body)
 
     hits = response["hits"]["hits"]
     if not hits:
