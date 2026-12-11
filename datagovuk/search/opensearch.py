@@ -16,7 +16,7 @@ from .constants import FormatChoices
 # Results beyond this are unreachable: pagination is clipped. The indexer warns when the dataset count passes it;
 # we'd then need to raise the index setting or move to `search_after` (cursor) pagination.
 MAX_RESULT_WINDOW = 100_000
-ORGANISATION_CACHE_SECONDS = 10 * 60
+ORGANISATION_CACHE_SECONDS = 60 * 60
 EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
 
 
