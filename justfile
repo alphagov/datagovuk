@@ -162,6 +162,43 @@ pentest:
     just prod-up
     docker compose -f docker-compose.production.yml run --rm zap zap-baseline.py -t http://django:8000 -r zap-report.html
 
+load-test-interactive:
+    just prod-up
+    @echo "Locust up and running at http://localhost:8089/ - go there to run load tests."
+
+[arg("root_url", long="root-url")]
+[arg("users", long="users")]
+[arg("spawn_rate", long="spawn-rate")]
+[arg("run_time", long="run-time")]
+load-test root_url="http://django:8000" users="50" spawn_rate="5" run_time="1m":
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    case "{{root_url}}" in
+        http://django*|http://localhost*|http://127.0.0.1*)
+            env_name="local"
+            ;;
+        *staging*)
+            env_name="staging"
+            ;;
+        *integration*)
+            env_name="integration"
+            ;;
+        *)
+            # Fallback: extract hostname from URL (e.g. https://api.example.com -> api.example.com)
+            env_name=$(echo "{{root_url}}" | sed -E 's|^https?://([^/:]+).*|\1|')
+            ;;
+    esac
+
+    timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    report_dir="${env_name}/${timestamp}"
+
+    # Pre-create on host so your user owns the folder (not root inside Docker)
+    mkdir -p "tests/load-tests/reports/${report_dir}"
+
+    just prod-up
+    docker compose -f docker-compose.production.yml run --rm --entrypoint locust locust -f /mnt/locust/locustfile.py --host {{root_url}} --headless --users={{users}} --spawn-rate={{spawn_rate}} --run-time={{run_time}} --html=/mnt/reports/${report_dir}/report.html --csv=/mnt/reports/${report_dir}/run
+
 ghcr-login:
     SSL_CERT_FILE= gh auth login -h github.com -p https -w -s read:packages
     SSL_CERT_FILE= gh auth token | SSL_CERT_FILE= docker login ghcr.io -u "$(SSL_CERT_FILE= gh api user -q .login)" --password-stdin

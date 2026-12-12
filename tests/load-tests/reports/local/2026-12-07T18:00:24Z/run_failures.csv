@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/v2/search?query=&publisher=natural-england&topic=towns-and-cities&open_government_licence_only=on&format=html,"ConnectionResetError(104, 'Connection reset by peer')",1,2026-12-07T18:00:56Z,2026-12-07T18:00:56Z
