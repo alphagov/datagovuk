@@ -10,7 +10,7 @@ To make a release, follow these steps:
 - [ ] Create a new release on github;
     - [ ] https://github.com/alphagov/datagovuk/releases
     - [ ] Click draft a new release
-    - [ ] Create a new tag from the tip of main with the next version increment
+    - [ ] Create a new tag - "Target: main" - with the next version increment
     - [ ] Hit "Generate release notes"
     - [ ] Check that the release notes contain what you expect
     - [ ] Publish the release
