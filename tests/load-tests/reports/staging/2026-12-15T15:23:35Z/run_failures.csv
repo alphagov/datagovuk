@@ -1,0 +1,4 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,/v2/search?query=&publisher=natural-england&topic=towns-and-cities&open_government_licence_only=on&format=html,HTTPError('500 Server Error: Internal Server Error for url: /v2/search?query=&publisher=natural-england&topic=towns-and-cities&open_government_licence_only=on&format=html'),3,2026-12-15T15:25:38Z,2026-12-15T15:25:40Z
+GET,/v2/search?query=[query],HTTPError('500 Server Error: Internal Server Error for url: /v2/search?query=[query]'),11,2026-12-15T15:25:38Z,2026-12-15T15:25:43Z
+GET,/v2/search?query=,HTTPError('500 Server Error: Internal Server Error for url: /v2/search?query='),9,2026-12-15T15:25:37Z,2026-12-15T15:25:40Z
