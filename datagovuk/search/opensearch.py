@@ -88,21 +88,12 @@ class Dataset(BaseModel):
     updated_at: datetime
     additional_information: dict = Field(default_factory=dict)
     resources: list[Resource] = Field(default_factory=list)
-    resources_formats: list[str | None] = Field(default_factory=list)
     topic: str | None = None
     licence: Licence | None = None
     licence_custom: str | None = None
     contact_email: str | None = None
     foi_email: str | None = None
     foi_web: str | None = None
-
-    @field_validator("resources_formats")
-    @classmethod
-    def clean_resources_formats(cls, formats):
-        """
-        The index can hold blank, repeated or unrecognised formats, so keep each known format once, sorted.
-        """
-        return sorted({format_.strip() for format_ in formats if is_known_format(format_)})
 
     @property
     def name(self):
@@ -153,6 +144,15 @@ class DatasetSearchResult(BaseModel):
     description: str
     organisations: list[Organisation] = Field(default_factory=list)
     updated_at: datetime
+    resources_formats: list[str | None] = Field(default_factory=list)
+
+    @field_validator("resources_formats")
+    @classmethod
+    def clean_resources_formats(cls, formats):
+        """
+        The index can hold blank, repeated or unrecognised formats, so keep each known format once, sorted.
+        """
+        return sorted({format_.strip() for format_ in formats if is_known_format(format_)})
 
     @property
     def organisation(self):
