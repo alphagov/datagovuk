@@ -38,6 +38,13 @@ patch-zscaler-ssl:
         echo "zscaler.pem already present"; \
     fi
 
+# patch-zscaler-ssl-load-tests: Trust zscaler.pem in the load test container
+patch-zscaler-ssl-load-tests:
+    @test -f zscaler.pem || just patch-zscaler-ssl
+    cp zscaler.pem tests/load-tests/zscaler.pem
+    @grep -q '^REQUESTS_CA_BUNDLE=' .envs/.production/.load-tests || echo 'REQUESTS_CA_BUNDLE=/mnt/locust/zscaler.pem' >> .envs/.production/.load-tests
+    @echo "Load tests patched for zscaler SSL."
+
 # build: Build python image.
 build *args:
     @echo "Building python image..."

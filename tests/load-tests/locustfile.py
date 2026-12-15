@@ -65,6 +65,8 @@ class DatagovukAppUser(HttpUser):
     wait_time = between(1, 3)
 
     def on_start(self):
+        # Locust disables trust_env on its client, so requests ignores REQUESTS_CA_BUNDLE unless passed explicitly
+        self.client.verify = os.getenv("REQUESTS_CA_BUNDLE") or True
         credentials = f"{AUTH_USERNAME}:{AUTH_PASSWORD}"
         encoded_credentials = base64.b64encode(credentials.encode("ascii")).decode("ascii")
         self.client.headers.update(
