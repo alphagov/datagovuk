@@ -20,10 +20,9 @@ To make a release, follow these steps:
     - [ ] Check staging
         - https://www.staging.data.gov.uk/version/ should soon match the git commit sha for the release (argoCD manages this)
         - Once the commit sha matches, check that the staging environment has the expected changes and is working correctly with some simple clicking around
+        - [ ] Notify the team that a release is about to happen and link to the release notes
     - [ ] An action "Create production deployment PR" will start next - wait for it to complete
         - The action runs smoke tests against the newly promoted staging environment and prepares a PR for the production release
-- [ ] Notify the team that a release is about to happen
-    - [ ] Paste the release notes in to a slack message to tell the team what is happening
 - [ ] Complete the release!
     - [ ] Go to https://github.com/alphagov/govuk-dgu-charts/pulls and approve/merge the release PR which bumps the tag for datagovuk
         - Production argoCD will pick up the change within ~10mins and deploy the release to production
