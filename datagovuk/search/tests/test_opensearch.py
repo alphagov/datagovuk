@@ -24,6 +24,11 @@ EXTRA_RESULTS = 3
 FILTERED_RESULTS = 2
 
 
+def _rail_collection(**kwargs):
+    """A collection that matches the query "rail", so tests that aren't about the query can still reach collections."""
+    return CollectionFactory(**{"title": "Rail timetables", **kwargs})
+
+
 def _slugs(documents):
     return [document.slug for document in documents]
 
@@ -242,7 +247,7 @@ def test_search_for_collections_with_quoted_query_only_matches_exact_phrase(open
 
 
 @pytest.mark.parametrize("query", [None, "", " ", " \t\n "])
-def test_search_for_collections_with_blank_query_matches_all(query, opensearch_documents):
+def test_search_for_collections_with_blank_query_returns_no_collections(query, opensearch_documents):
     opensearch_documents(
         [
             CollectionFactory(slug="first", title="Rail timetables"),
@@ -252,7 +257,55 @@ def test_search_for_collections_with_blank_query_matches_all(query, opensearch_d
 
     result = search(query).collection
 
-    assert sorted(_slugs(result.docs)) == ["first", "second"]
+    assert result.docs == []
+    assert result.total == 0
+
+
+def test_search_for_collections_with_blank_query_and_publisher_returns_that_publisher(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="wanted", organisations=[OrganisationFactory(slug="wanted")]),
+            CollectionFactory(slug="other", organisations=[OrganisationFactory(slug="other")]),
+        ],
+    )
+
+    result = search("", {"publisher": "wanted"}).collection
+
+    assert _slugs(result.docs) == ["wanted"]
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"format": "CSV"},
+        {"open_government_licence_only": True, "include_datasets_with_no_links": True},
+    ],
+)
+def test_search_for_collections_with_blank_query_and_only_other_filters_returns_no_collections(
+    filters,
+    opensearch_documents,
+):
+    opensearch_documents([CollectionFactory(slug="csv", topic_slug="transport", formats=["CSV"])])
+
+    result = search("", filters).collection
+
+    assert result.docs == []
+    assert result.total == 0
+
+
+def test_search_for_collections_with_blank_query_and_topic_returns_that_topic_most_recent_first(opensearch_documents):
+    opensearch_documents(
+        [
+            CollectionFactory(slug="oldest", topic_slug="transport", updated_at="2024-01-01T00:00:00+00:00"),
+            CollectionFactory(slug="newest", topic_slug="transport", updated_at="2026-01-01T00:00:00+00:00"),
+            CollectionFactory(slug="middle", topic_slug="transport", updated_at="2025-01-01T00:00:00+00:00"),
+            CollectionFactory(slug="health", topic_slug="health", updated_at="2027-01-01T00:00:00+00:00"),
+        ],
+    )
+
+    result = search("", {"topic": "transport"}).collection
+
+    assert _slugs(result.docs) == ["newest", "middle", "oldest"]
 
 
 def test_search_for_collections_returns_raw_response_and_documents_in_hit_order(opensearch_documents):
@@ -293,20 +346,20 @@ def test_search_for_collections_only_returns_collection_documents(opensearch_doc
     opensearch_documents(
         [
             DatasetFactory(slug="from-ckan"),
-            CollectionFactory(slug="from-collection"),
+            _rail_collection(slug="from-collection"),
         ],
     )
 
-    result = search("").collection
+    result = search("rail").collection
 
     assert _slugs(result.docs) == ["from-collection"]
 
 
 def test_search_for_collections_returns_all_matching_documents(opensearch_documents):
     collection_count = 5
-    opensearch_documents([CollectionFactory() for _ in range(collection_count)])
+    opensearch_documents([_rail_collection() for _ in range(collection_count)])
 
-    result = search("").collection
+    result = search("rail").collection
 
     assert len(result.docs) == collection_count
     assert result.total == collection_count
@@ -329,12 +382,12 @@ def test_search_for_collections_returns_all_matching_documents(opensearch_docume
 def test_search_for_collections_without_filter_values_matches_all(filters, opensearch_documents):
     opensearch_documents(
         [
-            CollectionFactory(slug="first", topic_slug="transport"),
-            CollectionFactory(slug="second", topic_slug="health"),
+            _rail_collection(slug="first", topic_slug="transport"),
+            _rail_collection(slug="second", topic_slug="health"),
         ],
     )
 
-    result = search("", filters).collection
+    result = search("rail", filters).collection
 
     assert sorted(_slugs(result.docs)) == ["first", "second"]
 
@@ -342,13 +395,13 @@ def test_search_for_collections_without_filter_values_matches_all(filters, opens
 def test_search_for_collections_filters_by_topic(opensearch_documents):
     opensearch_documents(
         [
-            CollectionFactory(slug="transport", topic_slug="transport"),
-            CollectionFactory(slug="health", topic_slug="health"),
-            CollectionFactory(slug="no-topic", topic_slug=None),
+            _rail_collection(slug="transport", topic_slug="transport"),
+            _rail_collection(slug="health", topic_slug="health"),
+            _rail_collection(slug="no-topic", topic_slug=None),
         ],
     )
 
-    result = search("", {"topic": "transport"}).collection
+    result = search("rail", {"topic": "transport"}).collection
 
     assert _slugs(result.docs) == ["transport"]
 
@@ -356,16 +409,16 @@ def test_search_for_collections_filters_by_topic(opensearch_documents):
 def test_search_for_collections_filters_by_publisher_on_any_organisation(opensearch_documents):
     opensearch_documents(
         [
-            CollectionFactory(slug="first-publisher", organisations=[OrganisationFactory(slug="wanted")]),
-            CollectionFactory(
+            _rail_collection(slug="first-publisher", organisations=[OrganisationFactory(slug="wanted")]),
+            _rail_collection(
                 slug="second-publisher",
                 organisations=[OrganisationFactory(slug="other"), OrganisationFactory(slug="wanted")],
             ),
-            CollectionFactory(slug="other-publisher", organisations=[OrganisationFactory(slug="other")]),
+            _rail_collection(slug="other-publisher", organisations=[OrganisationFactory(slug="other")]),
         ],
     )
 
-    result = search("", {"publisher": "wanted"}).collection
+    result = search("rail", {"publisher": "wanted"}).collection
 
     assert sorted(_slugs(result.docs)) == ["first-publisher", "second-publisher"]
 
@@ -373,14 +426,14 @@ def test_search_for_collections_filters_by_publisher_on_any_organisation(opensea
 def test_search_for_collections_filters_by_format_on_any_format(opensearch_documents):
     opensearch_documents(
         [
-            CollectionFactory(slug="csv", formats=["CSV"]),
-            CollectionFactory(slug="mixed", formats=["PDF", "CSV"]),
-            CollectionFactory(slug="pdf", formats=["PDF"]),
-            CollectionFactory(slug="no-formats", formats=[]),
+            _rail_collection(slug="csv", formats=["CSV"]),
+            _rail_collection(slug="mixed", formats=["PDF", "CSV"]),
+            _rail_collection(slug="pdf", formats=["PDF"]),
+            _rail_collection(slug="no-formats", formats=[]),
         ],
     )
 
-    result = search("", {"format": "CSV"}).collection
+    result = search("rail", {"format": "CSV"}).collection
 
     assert sorted(_slugs(result.docs)) == ["csv", "mixed"]
 
@@ -388,13 +441,13 @@ def test_search_for_collections_filters_by_format_on_any_format(opensearch_docum
 def test_search_for_collections_combines_filters(opensearch_documents):
     opensearch_documents(
         [
-            CollectionFactory(slug="both", topic_slug="transport", formats=["CSV"]),
-            CollectionFactory(slug="topic-only", topic_slug="transport", formats=["PDF"]),
-            CollectionFactory(slug="format-only", topic_slug="health", formats=["CSV"]),
+            _rail_collection(slug="both", topic_slug="transport", formats=["CSV"]),
+            _rail_collection(slug="topic-only", topic_slug="transport", formats=["PDF"]),
+            _rail_collection(slug="format-only", topic_slug="health", formats=["CSV"]),
         ],
     )
 
-    result = search("", {"topic": "transport", "format": "CSV"}).collection
+    result = search("rail", {"topic": "transport", "format": "CSV"}).collection
 
     assert _slugs(result.docs) == ["both"]
 
@@ -414,9 +467,9 @@ def test_search_for_collections_combines_query_and_filters(opensearch_documents)
 
 
 def test_search_for_collections_ignores_dataset_only_filters(opensearch_documents):
-    opensearch_documents([CollectionFactory(slug="first"), CollectionFactory(slug="second")])
+    opensearch_documents([_rail_collection(slug="first"), _rail_collection(slug="second")])
 
-    result = search("", {"open_government_licence_only": True, "include_datasets_with_no_links": True}).collection
+    result = search("rail", {"open_government_licence_only": True, "include_datasets_with_no_links": True}).collection
 
     assert sorted(_slugs(result.docs)) == ["first", "second"]
 

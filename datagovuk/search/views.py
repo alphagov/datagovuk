@@ -141,7 +141,8 @@ class SearchView(GETFormView, PaginationMixin):
 
         params = {name: value for name, value in self.request.GET.dict().items() if name not in form.errors}
         facet_groups = _build_facet_groups(directory_search.facets, params)
-        # Curated collections are only shown on the first page of results
+        # The page highlights collection pages for a query, topic or publisher, so there are none otherwise or after
+        # the first page
         collection_search = search_results.collection
         context = self.get_context_data(
             search_made=True,

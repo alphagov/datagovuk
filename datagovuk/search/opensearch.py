@@ -267,9 +267,10 @@ class BooleanIncludeFacet(BooleanFilterFacet):
         return [("on", data["buckets"]["on"]["doc_count"], any(filter_values))]
 
 
-# Sorts other than "best", which is OpenSearch's default relevance order. Tie-break on slug so pages are stable
-# when datasets share an updated_at.
-DIRECTORY_SORTS = {"recent": ({"updated_at": {"order": "desc"}}, {"slug": {"order": "asc"}})}
+# Most recently updated first. Tie-break on slug so results are stable when documents share an updated_at.
+RECENT_SORT = ({"updated_at": {"order": "desc"}}, {"slug": {"order": "asc"}})
+# Sorts other than "best", which is OpenSearch's default relevance order.
+DIRECTORY_SORTS = {"recent": RECENT_SORT}
 
 
 class DirectorySearch(FacetedSearch):
@@ -357,6 +358,9 @@ def _search_collections(query, filters=None):
                 "title.english^2",  # Medium relevance for stemmed English title matches
             ],
         )
+    else:
+        # Nothing to rank by, so show the most recent
+        search = search.sort(*RECENT_SORT)
 
     if filters.get("publisher"):
         search = search.filter("term", organisations__slug=filters["publisher"])
@@ -375,8 +379,11 @@ def _search_directory(query, filters=None, sort="best"):
 
 def search(query, filters=None, start=0, rows=20, sort="best"):
     multisearch = MultiSearch(using=get_opensearch_client())
-    # Only search collections if we are getting results for the first page
-    is_collections_search = start == 0
+    # The search page highlights collection pages for a query, or for a topic or publisher, so only look for them then
+    # and on the first page of results. A format is too broad on its own: most collections include the common ones.
+    is_collections_search = start == 0 and bool(
+        (query and query.strip()) or (filters and (filters.get("topic") or filters.get("publisher"))),
+    )
     search_directory = _search_directory(query, filters, sort)
     multisearch = multisearch.add(
         search_directory.built_search().source(list(DatasetSearchResult.model_fields))[start : start + rows],
