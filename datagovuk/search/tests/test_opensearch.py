@@ -11,6 +11,7 @@ from datagovuk.search.opensearch import (
     DatasetSearchResult,
     Licence,
     Resource,
+    get_default_search_count,
     get_directory_document_by_slug,
     get_opensearch_client,
     get_organisation_slugs_by_name,
@@ -992,3 +993,15 @@ def test_get_organisation_slugs_by_name_updates_after_cache_expiry(opensearch_do
     opensearch_documents([DatasetFactory(organisations=[OrganisationFactory(name="Second", slug="second")])])
 
     assert get_organisation_slugs_by_name() == {"First": "first", "Second": "second"}
+
+
+def test_get_default_search_count_excludes_datasets_with_no_links(opensearch_documents):
+    opensearch_documents(
+        [
+            DatasetFactory(slug="with-links-1"),
+            DatasetFactory(slug="with-links-2"),
+            DatasetFactory(slug="no-links", resources=[]),
+        ],
+    )
+
+    assert get_default_search_count() == 2  # noqa: PLR2004

@@ -21,6 +21,7 @@ MAX_RESULT_WINDOW = 100_000
 # shown, behind a "Show more" button. Past this the extra pages are silently dropped, so raise it or paginate then.
 MAX_COLLECTION_RESULTS = 100
 ORGANISATION_CACHE_SECONDS = 60 * 60
+DEFAULT_SEARCH_COUNT_CACHE_SECONDS = 10 * 60
 EMPTY_RESPONSE = {"hits": {"total": {"value": 0}, "hits": []}}
 
 
@@ -398,6 +399,18 @@ def search(query, filters=None, start=0, rows=20, sort="best"):
         collection_documents = [CollectionSearchResult(**hit["_source"]) for hit in collection_response["hits"]["hits"]]
         collection_result = SearchResult(response=collection_response, docs=collection_documents)
     return CombinedSearchResult(directory=directory_result, collection=collection_result)
+
+
+@cache_memoize(DEFAULT_SEARCH_COUNT_CACHE_SECONDS)
+def get_default_search_count():
+    """
+    Number of datasets the default search (no query, default filters) returns. Failures are raised rather than
+    cached, so a brief outage does not stick for the whole cache period.
+    """
+    search_directory = _search_directory("")
+    multisearch = MultiSearch(using=get_opensearch_client()).add(search_directory.built_search()[0:0])
+    response = multisearch.execute()
+    return response[0].to_dict()["hits"]["total"]["value"]
 
 
 @cache_memoize(ORGANISATION_CACHE_SECONDS)

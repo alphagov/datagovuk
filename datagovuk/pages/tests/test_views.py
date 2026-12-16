@@ -1,9 +1,12 @@
 from http import HTTPStatus
+from unittest.mock import patch
 
 from django.urls import reverse
 
 from datagovuk.collections.constants import get_collections
 from datagovuk.data_manual.constants import DATA_MANUAL_PAGES
+
+DATASET_COUNT = 12345
 
 
 def test_components(client):
@@ -171,3 +174,24 @@ def test_sitemap(client):
             assert f'href="/collections/{collection["slug"]}/{page["slug"]}"' in response_content
     for page in DATA_MANUAL_PAGES:
         assert f'href="{page["url"]}"' in response_content
+
+
+@patch("datagovuk.pages.views.get_default_search_count", return_value=DATASET_COUNT)
+def test_home_search_v2_flag_enabled_shows_browse_and_about_links(count_mock, client, set_search_v2_flag):
+    set_search_v2_flag(enabled=True)
+
+    response = client.get(reverse("pages:home"))
+
+    response_content = " ".join(response.content.decode().split())
+    assert 'href="/v2/search"' in response_content
+    assert "Browse all 12,345 datasets" in response_content
+    assert 'href="/about"' in response_content
+    assert "About the National Data Library" in response_content
+
+
+@patch("datagovuk.pages.views.get_default_search_count")
+def test_home_search_v2_flag_disabled_does_not_get_dataset_count(count_mock, client):
+    response = client.get(reverse("pages:home"))
+
+    assert "Browse all" not in response.content.decode()
+    count_mock.assert_not_called()
