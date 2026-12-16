@@ -8,7 +8,7 @@ app_name = "pages"
 urlpatterns = [
     path(
         "",
-        TemplateView.as_view(template_name="pages/home.jinja"),
+        views.HomeView.as_view(),
         name="home",
     ),
     path(
