@@ -83,6 +83,7 @@ BASE_COLLECTIONS = [
             {"title": "Deaths", "slug": "deaths"},
             {"title": "Public health dashboard", "slug": "public-health-dashboard"},
             {"title": "NHS England waiting times", "slug": "nhs-england-waiting-times"},
+            {"title": "Census England and Wales", "slug": "census-england-and-wales"},
             {"title": "Population estimates", "slug": "population-estimates"},
             {"title": "Immigration", "slug": "immigration"},
             {"title": "Social mobility", "slug": "social-mobility"},
