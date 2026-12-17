@@ -1,0 +1,57 @@
+{#
+  Macro for building the buttons we use on data.gov.uk
+
+  text        The button's text. Also used as its accessible name.
+  href        Makes the button a link to this URL.
+  variant     "primary" (the default) or "secondary".
+  size        "small", or leave out for the default size.
+  icon        "arrow-right" or "download".
+  hide_text   Keeps the text for screen readers only. Use for buttons that are only an icon.
+  type        The button's type: "submit" (the default, as in HTML) or "button". Not used for links.
+  classes     Extra classes, for spacing or for scripts to find the button.
+  attributes  Extra attributes, e.g. {"aria-controls": "panel-id"}. These replace the button's own if they clash.
+#}
+{% macro button(text, href=None, variant="primary", size=None, icon=None, hide_text=False, type="submit", classes=None, attributes=None) -%}
+  {%- set class_names = ["govuk-button", "datagovuk-button"] -%}
+  {%- set class_names = class_names + (["datagovuk-button--secondary"] if variant == "secondary" else []) -%}
+  {%- set class_names = class_names + (["datagovuk-button--small"] if size == "small" else []) -%}
+  {%- set class_names = class_names + ([classes] if classes else []) -%}
+  {%- set all_attributes = {"class": class_names | join(" "), "data-module": "govuk-button"} -%}
+  {%- if href -%}
+    {%- set _ = all_attributes.update({"href": href, "role": "button", "draggable": "false"}) -%}
+  {%- endif -%}
+  {%- set _ = all_attributes.update(attributes or {}) -%}
+  {%- set content = _button_content(text, variant, icon, hide_text) -%}
+  {%- if href -%}
+    <a {{ all_attributes | xmlattr }}>{{ content }}</a>
+  {%- else -%}
+    <button type="{{ type }}" {{ all_attributes | xmlattr }}>{{ content -}}
+    </button>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro _button_content(text, variant, icon, hide_text) -%}
+  {%- if hide_text -%}
+    <span class="govuk-visually-hidden">{{ text }}</span>
+  {%- elif icon == "arrow-right" -%}
+    {%- set arrow = "arrow-white-right.svg" if variant == "primary" else "arrow-black-right.svg" -%}
+    {{ text ~ " " }}<span class="datagovuk-right-arrow">
+    {{- _button_icon("icons/" ~ arrow, "datagovuk-button__arrow datagovuk-button__icon", 20) -}}
+    {{- _button_icon('icons/arrow-black-right.svg', 'datagovuk-button__arrow datagovuk-button__icon--focus', 20) -}}
+  </span>
+{%- elif icon == "download" -%}
+  {%- set download = "download.svg" if variant == "primary" else "download-black.svg" -%}
+  <span class="datagovuk-button__content">
+    {{- text -}}
+    {{- _button_icon(download, "datagovuk-button__icon") -}}
+    {{- _button_icon('download-black.svg', 'datagovuk-button__icon--focus') -}}
+  </span>
+{%- else -%}
+  {{ text }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro _button_icon(path, classes, size=None) -%}
+  {%- set icon_attributes = {"class": classes, "src": static("images/" ~ path), "width": size, "height": size} -%}
+  <img alt="" {{ icon_attributes | xmlattr }} />
+{%- endmacro %}
