@@ -1,5 +1,7 @@
 {% extends "directory/base.jinja" %}
 
+{% from "macros/button.jinja" import button -%}
+
 {% set directory_heading_level = "h2" %}
 {% set page_title = datafile.name %}
 
@@ -18,13 +20,7 @@
           You're previewing the first {{ preview_rows }} rows of this file.
         </p>
 
-        <a href="{{ datafile.url }}" class="govuk-button datagovuk-button govuk-!-margin-bottom-8">
-          <div class="datagovuk-button__content">
-            Download CSV
-            <img class="datagovuk-button__icon" src="{{ static('images/download.svg') }}" alt="Download" />
-            <img class="datagovuk-button__icon--focus" src="{{ static('images/download-black.svg') }}" alt="Download" />
-          </div>
-        </a>
+        {{ button("Download CSV", href=datafile.url, icon="download", classes="govuk-!-margin-bottom-8") }}
       {% else %}
         <p class="govuk-body datagovuk-body govuk-!-margin-bottom-8">
           Currently there is no preview available for "{{ datafile.name }}"

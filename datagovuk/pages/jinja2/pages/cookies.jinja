@@ -1,5 +1,7 @@
 {% extends "base.jinja" %}
 
+{% from "macros/button.jinja" import button -%}
+
 {% set page_title = "Cookies" %}
 
 {% block main %}
@@ -152,7 +154,7 @@
             </p>
             <p class="govuk-body datagovuk-body">They always need to be on.</p>
 
-            <button class="govuk-button datagovuk-button" data-module="govuk-button" type="submit">Save changes</button>
+            {{ button("Save changes") }}
           </form>
         </div>
       </div>

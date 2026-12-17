@@ -2,7 +2,7 @@
 
 {% from "govuk_frontend_jinja/components/input/macro.html" import govukInput -%}
 {% from "govuk_frontend_jinja/components/character-count/macro.html" import govukCharacterCount -%}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 
 {% set page_title = "Contact" %}
 
@@ -103,7 +103,7 @@
               </fieldset>
             </div>
 
-            {{ govukButton({"text": "Send message", "classes": "datagovuk-button"}) }}
+            {{ button("Send message") }}
           {# djlint:on #}
         </form>
       </div>

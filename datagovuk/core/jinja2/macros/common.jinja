@@ -1,20 +1,4 @@
-{% macro cta_button(url, link_text, role) -%}
-  <a role={{ role or 'button' }} class="govuk-button datagovuk-button" rel="nofollow" href="{{ url }}">
-    {{ link_text }}
-    <span class="datagovuk-right-arrow">
-      <img class="datagovuk-button__arrow datagovuk-button__icon"
-           src="{{ static('images/icons/arrow-white-right.svg') }}"
-           width="20"
-           height="20"
-           alt="" />
-      <img class="datagovuk-button__arrow datagovuk-button__icon--focus"
-           src="{{ static('images/icons/arrow-black-right.svg') }}"
-           width="20"
-           height="20"
-           alt="" />
-    </span>
-  </a>
-{% endmacro %}
+{% from "macros/button.jinja" import button %}
 
 {% macro link_list(links) -%}
   <ul class="govuk-list datagovuk-list datagovuk-collection-get-data__list">
@@ -40,10 +24,10 @@
   <nav id="datagovuk-section-navigation"
        class="datagovuk-section-navigation govuk-!-margin-bottom-8"
        aria-label="Pages in this section">
-    <button type="button"
-            class="govuk-button datagovuk-button datagovuk-section-navigation__button"
-            id="datagovuk-section-navigation-button-all"
-            aria-controls="datagovuk-section-navigation">Pages</button>
+    {{ button("Pages",
+        type="button",
+        classes="datagovuk-section-navigation__button",
+        attributes={"id": "datagovuk-section-navigation-button-all", "aria-controls": "datagovuk-section-navigation"}) }}
 
     {# Mobile #}
     <div class="datagovuk-section-navigation__items-mobile">

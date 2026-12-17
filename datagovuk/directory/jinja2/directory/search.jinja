@@ -5,7 +5,7 @@
 {% block extra_head %}
   {% if pagination and pagination.page > 1 %}<meta name="robots" content="noindex, follow" />{% endif %}
 {% endblock extra_head %}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 {% from "govuk_frontend_jinja/components/select/macro.html" import govukSelect -%}
 {% from "govuk_frontend_jinja/components/checkboxes/macro.html" import govukCheckboxes -%}
 {% from "govuk_frontend_jinja/components/pagination/macro.html" import govukPagination -%}
@@ -69,7 +69,7 @@
          "formGroup": {"classes": "datagovuk-form-group"},
       }) }}
       {# djlint:on #}
-      {{ govukButton({"text": "Apply filters", "classes": "datagovuk-button datagovuk-button--secondary"}) }}
+      {{ button("Apply filters", variant="secondary") }}
     </section>
 
     <section class="govuk-grid-column-two-thirds datagovuk-grid-column" aria-label="Search results">

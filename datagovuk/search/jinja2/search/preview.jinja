@@ -1,7 +1,7 @@
 {% extends "search/base.jinja" %}
 
 {% set page_title = datafile.name %}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 
 {% block search_main %}
   <div class="govuk-grid-row datagovuk-grid-row">
@@ -17,18 +17,7 @@
           You're previewing the first {{ preview_rows }} rows of this file.
         </p>
 
-        {% set download_button_html %}
-          <span class="datagovuk-button__content">
-            Download CSV
-            <img class="datagovuk-button__icon" src="{{ static('images/download.svg') }}" alt="" />
-            <img class="datagovuk-button__icon--focus" src="{{ static('images/download-black.svg') }}" alt="" />
-          </span>
-        {% endset %}
-        {{ govukButton({
-                "html": download_button_html,
-                "href": datafile.url,
-                "classes": "datagovuk-button govuk-!-margin-bottom-8",
-                }) }}
+        {{ button("Download CSV", href=datafile.url, icon="download", classes="govuk-!-margin-bottom-8") }}
       {% else %}
         <p class="govuk-body datagovuk-body govuk-!-margin-bottom-8">
           Currently there is no preview available for "{{ datafile.name }}"

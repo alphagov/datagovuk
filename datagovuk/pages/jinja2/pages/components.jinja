@@ -1,5 +1,7 @@
 {% extends "base.jinja" %}
 
+{% from "macros/button.jinja" import button -%}
+
 {% set page_title = "Components" %}
 
 {% block main %}
@@ -13,22 +15,9 @@
     <p class="govuk-body datagovuk-body">
       Test govuk-body <a href="#" class="govuk-link datagovuk-link">test link</a>
     </p>
-    <div class="govuk-!-margin-top-5">
-      <button class="govuk-button datagovuk-button">Test button</button>
-    </div>
-    <div class="govuk-!-margin-top-5">
-      <a href="#" class="govuk-button datagovuk-button">Test link button</a>
-    </div>
-
-    <div class="govuk-!-margin-top-5">
-      <a href="#" class="govuk-button datagovuk-button">
-        <div class="datagovuk-button__content">
-          Test link button
-          <img class="datagovuk-button__icon" src="{{ static('images/download.svg') }}" alt="Download" />
-          <img class="datagovuk-button__icon--focus" src="{{ static('images/download-black.svg') }}" alt="Download" />
-        </div>
-      </a>
-    </div>
+    <div class="govuk-!-margin-top-5">{{ button("Test button") }}</div>
+    <div class="govuk-!-margin-top-5">{{ button("Test link button", href="#") }}</div>
+    <div class="govuk-!-margin-top-5">{{ button("Test link button", href="#", icon="download") }}</div>
 
     {% include "includes/feedback.jinja" %}
 

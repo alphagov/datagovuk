@@ -1,6 +1,6 @@
 {% extends "base.jinja" %}
 
-{% from "macros/common.jinja" import cta_button %}
+{% from "macros/button.jinja" import button %}
 
 {% block page_title %}
   National Data Library - The home of UK public data - data.gov.uk
@@ -84,7 +84,7 @@
           A guide to working with data in government and the public sector
         </p>
 
-        {{ cta_button(url('data_manual:home') , 'Data manual', 'link') }}
+        {{ button("Data manual", href=url("data_manual:home") , icon="arrow-right", attributes={"role": "link"}) }}
 
       </div>
 
@@ -97,7 +97,7 @@
             Add and update your organisation’s data on the National Data Library
           </p>
 
-          {{ cta_button(url("pages:publishers") , 'Publish your data', 'link') }}
+          {{ button("Publish your data", href=url("pages:publishers") , icon="arrow-right", attributes={"role": "link"}) }}
         {% else %}
           <h2 class="govuk-heading-m datagovuk-heading-m datagovuk-home-card__heading">Directory</h2>
 
@@ -105,7 +105,7 @@
             You can still search the original open data directory, which we're working&nbsp;on
           </p>
 
-          {{ cta_button(url("directory:search") , 'Directory', 'link') }}
+          {{ button("Directory", href=url("directory:search") , icon="arrow-right", attributes={"role": "link"}) }}
         {% endif %}
       </div>
     </div>
