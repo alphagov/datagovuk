@@ -28,3 +28,25 @@ We use [playwright](https://playwright.dev/) as an end to end test runner.
 
 These tests orchestrate a browser to interact with the application.  They should simulate real user interactions
 and give us confidence that the application is behaving correctly and that users will be able to achieve their goals.
+
+### Fixture data
+
+Before the end to end tests run locally (and in CI), canned data is loaded once per test run by `setup_suite` in
+`tests/e2e/conftest.py`:
+
+- `datagovuk/directory/e2e_fixtures.py` adds directory datasets to Solr.
+- `datagovuk/search/e2e_fixtures.py` adds search datasets to the `datasets-e2e` OpenSearch index
+  (`OPENSEARCH_DATASETS_INDEX` in `config/settings/test.py`), creating it if it doesn't exist. Fixture datasets have
+  fixed uuids, so reloading them updates them in place, and nothing is deleted. Collections are not part of the
+  fixtures: searches use the `collections` index in the OpenSearch image, which comes from the static content in
+  this repository.
+
+### Smoke tests against a real environment
+
+Tests marked `@pytest.mark.smoke` are run against a deployed environment by the `smoke-tests.yml` workflow, by
+setting `BASE_URL`. No fixture data is loaded in that case. Real environments are indexed by
+[datagovuk-indexer](https://github.com/alphagov/datagovuk-indexer), which replaces the whole index each time it runs,
+so we don't add fixture data to them either.
+
+Smoke tests must not depend on the fixture data. They should only make assertions which hold for any real data,
+e.g. that a search shows results.

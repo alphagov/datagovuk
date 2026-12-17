@@ -44,5 +44,8 @@ FEATURE_FLAGS_ENABLED = []
 
 SOLR_URL = SOLR_URL + "-test"  # noqa: F405
 
+# E2E fixture datasets are created in their own index. Collections are searched as they are in the opensearch image
+OPENSEARCH_DATASETS_INDEX = "datasets-e2e"
+
 # Static fixtures (e.g. images with known dimensions) used by tests
 STATICFILES_DIRS = [*STATICFILES_DIRS, str(APPS_DIR / "core" / "tests" / "static")]  # noqa: F405
