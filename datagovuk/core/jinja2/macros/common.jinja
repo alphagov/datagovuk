@@ -16,6 +16,26 @@
   </a>
 {% endmacro %}
 
+{% macro search_form(input_id, query="", placeholder="", modifier="") -%}
+  <form method="get"
+        action="{{ url('search:search') }}"
+        role="search"
+        class="datagovuk-search{% if modifier %} datagovuk-search--{{ modifier }}{% endif %}">
+    <label class="govuk-label govuk-visually-hidden" for="{{ input_id }}">Search</label>
+    <div class="datagovuk-search__field">
+      <input class="govuk-input datagovuk-search__input"
+             id="{{ input_id }}"
+             name="query"
+             type="search"
+             value="{{ query }}"
+             {% if placeholder %}placeholder="{{ placeholder }}"{% endif %} />
+      <button type="submit" class="datagovuk-search__button">
+        <span class="govuk-visually-hidden">Search</span>
+      </button>
+    </div>
+  </form>
+{%- endmacro %}
+
 {% macro link_list(links) -%}
   <ul class="govuk-list datagovuk-list datagovuk-collection-get-data__list">
     {% for site in links %}

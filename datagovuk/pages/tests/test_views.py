@@ -37,6 +37,39 @@ def test_home_test_feature_flag_enabled(client, settings):
     assert "Test feature flag enabled" in response_content
 
 
+def test_home_search_v2_flag_disabled(client):
+    response = client.get(reverse("pages:home"))
+
+    assert response.status_code == HTTPStatus.OK
+    assert "The home of UK public data to inform decisions and build services" in response.content.decode()
+    assert 'role="search"' not in response.content.decode()
+
+
+def test_home_search_v2_flag_enabled(client, set_search_v2_flag):
+    set_search_v2_flag(enabled=True)
+
+    response = client.get(reverse("pages:home"))
+
+    assert response.status_code == HTTPStatus.OK
+    response_content = response.content.decode()
+    assert "Discover UK public data" in response_content
+    # Only the hero search box is shown, not the one in the header
+    assert 'id="datagovuk-home-search"' in response_content
+    assert 'id="datagovuk-header-search"' not in response_content
+    assert "datagovuk-header--without-search" in response_content
+
+
+def test_header_search_shown_on_other_pages_when_search_v2_flag_enabled(client, set_search_v2_flag):
+    set_search_v2_flag(enabled=True)
+
+    response = client.get(reverse("pages:help"))
+
+    assert response.status_code == HTTPStatus.OK
+    response_content = response.content.decode()
+    assert 'id="datagovuk-header-search"' in response_content
+    assert "datagovuk-header--without-search" not in response_content
+
+
 def test_about(client):
     url = reverse("pages:about")
     response = client.get(url)
