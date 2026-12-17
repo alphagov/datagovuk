@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from django.urls import reverse
 from playwright.sync_api import expect
 
@@ -50,5 +52,7 @@ class TestDatasetPage:
 
     # @pytest.mark.smoke  # TODO: Uncomment this when search V2 is active on integration/staging/production environments
     def test_unknown_dataset_is_not_found(self, page, live_server_url):
-        response = page.goto(live_server_url + reverse("search:dataset", kwargs={"slug": "e2e-unknown-dataset"}))
+        response = page.goto(
+            live_server_url + reverse("search:dataset", kwargs={"slug": "e2e-unknown-dataset", "uuid": uuid4()}),
+        )
         assert response.status == 404  # noqa: PLR2004

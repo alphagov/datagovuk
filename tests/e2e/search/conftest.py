@@ -1,7 +1,7 @@
 import pytest
 from django.urls import reverse
 
-from datagovuk.search.e2e_fixtures import DATASET_SLUG
+from datagovuk.search.e2e_fixtures import DATASET_SLUG, DATASET_UUID
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +16,7 @@ def search_url():
 
 @pytest.fixture
 def dataset_url():
-    return reverse("search:dataset", kwargs={"slug": DATASET_SLUG})
+    return reverse("search:dataset", kwargs={"slug": DATASET_SLUG, "uuid": DATASET_UUID})
 
 
 @pytest.fixture
