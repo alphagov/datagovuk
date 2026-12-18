@@ -48,7 +48,7 @@ dev = [
   "django-debug-toolbar==8.0.0",
   "django-extensions==4.1",
   "django-stubs[compatible-mypy]==6.1.2",
-  "djlint==1.54.3",
+  "djlint==1.54.5",
   "filelock==4.3.2",
   "ipdb==0.13.13",
   "mypy==2.4.1",
