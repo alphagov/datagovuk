@@ -1,7 +1,7 @@
 {% extends "base.jinja" %}
 
 {% set page_title = "Publishers" %}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 {% from "govuk_frontend_jinja/components/inset-text/macro.html" import govukInsetText -%}
 
 {% block main %}
@@ -12,11 +12,7 @@
         <p class="govuk-body datagovuk-body">
           You must have a Data publisher account to publish data for your organisation. If you already have one, sign in to get started.
         </p>
-        {{ govukButton({
-          "href": "https://ckan.publishing.service.gov.uk/user/login",
-          "text": "Sign in",
-          "classes": "datagovuk-button"
-        }) }}
+        {{ button("Sign in", href="https://ckan.publishing.service.gov.uk/user/login") }}
         {{ govukInsetText({
           "text": "To make any changes to an existing dataset, publishers must go to the dataset they want to change, go to the bottom of the page in the Edit this dataset section, and then sign in.",
           "classes": "datagovuk-inset-text"

@@ -1,3 +1,4 @@
+{% from "macros/button.jinja" import button -%}
 <!DOCTYPE html>
 <html lang="en" class="govuk-template datagovuk-template">
   <head>
@@ -71,17 +72,8 @@
               </div>
 
               <div class="govuk-button-group">
-                <button class="govuk-button datagovuk-button gem-c-button"
-                        type="submit"
-                        data-accept-cookies="true"
-                        data-track-category="cookieBanner"
-                        data-track-action="Cookie banner accepted"
-                        data-cookie-types="all">Accept additional cookies</button>
-                <button class="govuk-button datagovuk-button gem-c-button"
-                        type="submit"
-                        data-reject-cookies="true"
-                        data-track-category="cookieBanner"
-                        data-track-action="Cookie banner rejected">Reject additional cookies</button>
+                {{ button("Accept additional cookies", classes="gem-c-button", attributes={"data-accept-cookies": "true", "data-track-category": "cookieBanner", "data-track-action": "Cookie banner accepted", "data-cookie-types": "all"}) }}
+                {{ button("Reject additional cookies", classes="gem-c-button", attributes={"data-reject-cookies": "true", "data-track-category": "cookieBanner", "data-track-action": "Cookie banner rejected"}) }}
                 <a class="govuk-body datagovuk-body govuk-link datagovuk-link" href="{{ url('pages:cookies') }}">View cookies</a>
               </div>
             </div>
@@ -96,11 +88,7 @@
     href="{{ url('pages:cookies') }}">change your cookie settings</a> at any time.
         </p>
         <div class="govuk-button-group">
-          <button class="govuk-button datagovuk-button"
-                  data-hide-cookie-banner="true"
-                  data-module="gem-track-click"
-                  data-track-category="cookieBanner"
-                  data-track-action="Hide cookie banner">Hide this message</button>
+          {{ button("Hide this message", attributes={"data-hide-cookie-banner": "true", "data-module": "gem-track-click", "data-track-category": "cookieBanner", "data-track-action": "Hide cookie banner"}) }}
         </div>
       </div>
     </div>
@@ -121,9 +109,7 @@
     {% include "includes/footer.jinja" %}
 
     {# The following is purely for determining if the feature flag mechanism is working in tests. We never expect this feature flag to be present in production. #}
-    {% if is_feature_flag_enabled(FEATURE_FLAGS.TEST_FEATURE_FLAG) %}
-      Test feature flag enabled.
-    {% endif %}
+    {% if is_feature_flag_enabled(FEATURE_FLAGS.TEST_FEATURE_FLAG) %}Test feature flag enabled.{% endif %}
 
     <script type="module" src="{{ static("javascripts/govuk-frontend-6.0.0.min.js") }}"></script>
     {% compress js %}

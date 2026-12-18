@@ -1,3 +1,4 @@
+{% from "macros/button.jinja" import button -%}
 {% macro dataset_additional_information(name, description_detail) -%}
   {% if description_detail %}
     <div class="govuk-summary-list__row">
@@ -80,13 +81,9 @@
 
     {{ dataset_additional_information('Metadata language', additional_information['metadata-language']) }}
   </dl>
-  {{ govukButton({
-    "text": "View additional information",
-    "type": "button",
-    "classes": "datagovuk-button  datagovuk-button--secondary datagovuk-visibility-toggle govuk-!-margin-top-4",
-    "attributes": {
-      "aria-controls": "additional-information",
-      "data-hide-text": "Hide additional information"
-    }
-  }) }}
+  {{ button("View additional information",
+    variant="secondary",
+    type="button",
+    classes="datagovuk-visibility-toggle govuk-!-margin-top-4",
+    attributes={"aria-controls": "additional-information", "data-hide-text": "Hide additional information"}) }}
 </section>

@@ -1,6 +1,7 @@
 {% extends "base.jinja" %}
 
-{% from "macros/common.jinja" import cta_button, link_list, section_navigation %}
+{% from "macros/button.jinja" import button %}
+{% from "macros/common.jinja" import link_list, section_navigation %}
 
 {% set page_title = title ~ " - Collection" %}
 
@@ -68,7 +69,7 @@
             <h3 class="govuk-heading-m datagovuk-heading-m">Get the data</h3>
             {% if websites %}
               {% if websites|length == 1 %}
-                {{ cta_button(websites[0].url, websites[0].link_text) }}
+                {{ button(websites[0].link_text, href=websites[0].url, icon="arrow-right") }}
               {% elif websites|length > 1 %}
                 {{ link_list(websites) }}
               {% endif %}
@@ -77,7 +78,7 @@
             {% set api_items = api or [] %}
             {% set all_items = api_items + ([dataset] if dataset else []) %}
             {% if api_items|length == 1 and not websites and not dataset %}
-              {{ cta_button(api_items[0].url, api_items[0].link_text) }}
+              {{ button(api_items[0].link_text, href=api_items[0].url, icon="arrow-right") }}
             {% elif all_items %}
               {{ link_list(all_items) }}
             {% endif %}

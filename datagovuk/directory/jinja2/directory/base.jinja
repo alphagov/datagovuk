@@ -1,7 +1,7 @@
 {% extends "base.jinja" %}
 
 {% set directory_heading_level = directory_heading_level|default("h1") %}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 {% from "govuk_frontend_jinja/components/input/macro.html" import govukInput -%}
 
 {% set header_end %}
@@ -57,10 +57,7 @@
                 "formGroup": {"classes": "datagovuk-form-group"},
             }) }}
             </div>
-            {{ govukButton({
-                "html": "<span class=\"govuk-visually-hidden\">Search</span>",
-                "classes": "datagovuk-button datagovuk-button--secondary"
-            })}}
+            {{ button("Search", variant="secondary", hide_text=True) }}
             </div>
         </div>
       </div>

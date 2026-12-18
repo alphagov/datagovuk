@@ -3,7 +3,7 @@
 {% set page_title = doc.title %}
 {% set directory_heading_level = "h2" %}
 {% from "govuk_frontend_jinja/components/summary-list/macro.html" import govukSummaryList -%}
-{% from "govuk_frontend_jinja/components/button/macro.html" import govukButton -%}
+{% from "macros/button.jinja" import button -%}
 
 {% macro resource_row(resource, doc) %}
   <tr class="govuk-table__row">
@@ -117,15 +117,11 @@
         <div id="summary"
              class="govuk-!-margin-bottom-2 govuk-body datagovuk-body datagovuk-dataset-summary datagovuk-line-clamp"
              property="dc:description">{{ render_publisher_string(doc.description_raw) }}</div>
-        {{ govukButton({
-          "text": "View full summary",
-          "type": "button",
-          "classes": "datagovuk-button datagovuk-button--secondary datagovuk-line-clamp-toggle govuk-!-margin-top-6",
-          "attributes": {
-            "aria-controls": "summary",
-            "data-hide-text": "Hide full summary"
-          }
-        }) }}
+        {{ button("View full summary",
+                variant="secondary",
+                type="button",
+                classes="datagovuk-line-clamp-toggle govuk-!-margin-top-6",
+                attributes={"aria-controls": "summary", "data-hide-text": "Hide full summary"}) }}
       </section>
     </div>
     <div class="govuk-grid-column-one-third datagovuk-grid-column">
@@ -181,15 +177,11 @@
             </table>
           </div>
           {% if datafiles_rest %}
-            {{ govukButton({
-              "text": "Show more",
-              "type": "button",
-              "classes": "datagovuk-button datagovuk-button--secondary datagovuk-visibility-toggle govuk-!-margin-top-6",
-              "attributes": {
-                "aria-controls": "truncated-resources-rest",
-                "data-hide-text": "Show less"
-              }
-            }) }}
+            {{ button("Show more",
+                        variant="secondary",
+                        type="button",
+                        classes="datagovuk-visibility-toggle govuk-!-margin-top-6",
+                        attributes={"aria-controls": "truncated-resources-rest", "data-hide-text": "Show less"}) }}
           {% endif %}
         {% else %}
           <p class="govuk-body datagovuk-body">There are no links to this data.</p>
@@ -287,18 +279,7 @@
             You must have an account for this publisher on data.gov.uk to make any changes to a dataset.
           </p>
           {% set ckan_base_url = "https://ckan.publishing.service.gov.uk/dataset/edit/" %}
-          {# djlint:off #}
-          {{govukButton({
-            "html": '''
-              Sign in <span class="datagovuk-right-arrow">
-                <img class="datagovuk-button__arrow datagovuk-button__icon" src="/assets/images/icons/arrow-black-right.svg" width="20" height="20" alt="">
-                <img class="datagovuk-button__arrow datagovuk-button__icon--focus" src="/assets/images/icons/arrow-black-right.svg" width="20" height="20" alt="">
-              </span>
-            ''',
-            "href": ckan_base_url ~ doc.name,
-            "classes": "datagovuk-button datagovuk-button--secondary",
-          })}}
-          {# djlint:on #}
+          {{ button("Sign in", href=ckan_base_url ~ doc.name, variant="secondary", icon="arrow-right") }}
         </section>
       {% endif %}
     </div>
