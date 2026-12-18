@@ -5,6 +5,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from filelock import FileLock
 
 from datagovuk.directory.e2e_fixtures import create_e2e_fixtures
+from datagovuk.search import e2e_fixtures as search_e2e_fixtures
 
 PLAYWRIGHT_HOST = os.getenv("PLAYWRIGHT_HOST", "127.0.0.1")
 DOCKER_HOSTNAME = "django"
@@ -43,6 +44,7 @@ def setup_suite(tmp_path_factory):
     with FileLock(str(lock_file) + ".lock"):
         if not lock_file.is_file():
             create_e2e_fixtures()
+            search_e2e_fixtures.create_e2e_fixtures()
             lock_file.write_text("done")
 
 
