@@ -87,6 +87,24 @@
     border-width: 1px;
     border-color: $datagovuk-mid-grey;
   }
+
+  // Error states. These come after the field styles above so the error border replaces their grey one.
+  &.govuk-form-group--error {
+    border-left-color: $datagovuk-red;
+  }
+
+  .govuk-error-message {
+    color: $datagovuk-red;
+  }
+
+  .govuk-input--error, .govuk-textarea--error, .govuk-select--error {
+    border-color: $datagovuk-red;
+  }
+
+  &.govuk-character-count .govuk-textarea--error:focus {
+    border-color: $datagovuk-red;
+    box-shadow: inset 0 0 0 2px $datagovuk-red;
+  }
 }
 
 // Hides the spam trap field on the support form. Named after
