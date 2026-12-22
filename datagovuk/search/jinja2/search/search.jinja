@@ -130,7 +130,28 @@
       {% if search_made %}
         {% if collection_search.total > 0 %}
           <div class="datagovuk-search-collections govuk-!-margin-bottom-6">
-            <h2 class="govuk-heading-m datagovuk-heading-m">From the collections</h2>
+            <div class="datagovuk-search-collections__header govuk-!-margin-bottom-4">
+              <h2 class="govuk-heading-m datagovuk-heading-m govuk-!-margin-bottom-0">From the collections</h2>
+              {% set collectionsHelpButtonHtml %}
+                <span aria-hidden="true">i</span><span class="govuk-visually-hidden">About the collections</span>
+              {% endset %}
+              {{ govukButton({
+                            "html": collectionsHelpButtonHtml,
+                            "type": "button",
+                            "classes": "datagovuk-button datagovuk-button--secondary datagovuk-search-collections__help-toggle datagovuk-visibility-toggle",
+                            "attributes": {
+                            "aria-controls": "collections-help"
+                            }
+                            }) }}
+              <div id="collections-help" class="datagovuk-search-collections__help">
+                <p class="govuk-body-s datagovuk-body-s govuk-!-margin-bottom-0">
+                  Curated by the National Data Library –
+                  {# djlint:off #}
+                  <a href="{{ url('pages:data_curation') }}" class="govuk-link datagovuk-link datagovuk-link--secondary">learn more<span class="govuk-visually-hidden"> about curated collections</span></a>
+                  {# djlint:on #}
+                </p>
+              </div>
+            </div>
             {% macro collection_item(doc) %}
               <li class="datagovuk-search-results__item">
                 <h2 class="govuk-body datagovuk-body">

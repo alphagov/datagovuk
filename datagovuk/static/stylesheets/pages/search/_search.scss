@@ -25,6 +25,47 @@
   border-bottom: 1px solid var(--govuk-border-colour);
 }
 
+// The heading with a round "i" button beside it. The help text drops onto its own line below them.
+.datagovuk-search-collections__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+// Without JavaScript the help text is always shown, so the button that toggles it is hidden.
+.datagovuk-search-collections__help-toggle.datagovuk-button {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+}
+
+.js-enabled .datagovuk-search-collections__help-toggle.datagovuk-button {
+  display: inline-flex;
+  position: relative;
+
+  // Extends the clickable area to 44x44px without changing the visual size or layout.
+  // Absolutely positioned, so it takes up no space.
+  &::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    left: -6px;
+  }
+}
+
+.datagovuk-search-collections__help {
+  flex-basis: 100%;
+}
+
 .datagovuk-search-facets-group__heading {
   text-transform: uppercase;
   color: $datagovuk-grey;

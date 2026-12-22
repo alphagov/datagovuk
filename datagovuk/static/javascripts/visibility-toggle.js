@@ -2,7 +2,8 @@ class DatagovukVisibilityToggle {
   constructor($button) {
     this.$button = $button
     this.showText = this.$button.textContent
-    this.hideText = this.$button.getAttribute("data-hide-text") || "Hide"
+    // Without data-hide-text the button's content is left alone, e.g. an icon button
+    this.hideText = this.$button.getAttribute("data-hide-text")
     this.$showTarget = document.querySelector("#" + this.$button.getAttribute("aria-controls"))
     if (!this.$showTarget) {
       console.error('DatagovukVisibilityToggle - Elements not found')
@@ -25,12 +26,12 @@ class DatagovukVisibilityToggle {
     if (this.$button.getAttribute("aria-expanded") == "false") {
       this.$showTarget.style.display = this.showDisplayValue
       this.$button.setAttribute("aria-expanded", "true")
-      this.$button.textContent = this.hideText
+      if (this.hideText) this.$button.textContent = this.hideText
     }
     else {
       this.$showTarget.style.display = "none"
       this.$button.setAttribute("aria-expanded", "false")
-      this.$button.textContent = this.showText
+      if (this.hideText) this.$button.textContent = this.showText
     }
   }
 }
