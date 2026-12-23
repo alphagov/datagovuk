@@ -103,7 +103,7 @@
 
   &::after {
     @include datagovuk-search-icon($datagovuk-grey);
-    top: 0;
+    top: 1px;
     right: 5px;
     width: 44px;
     height: 44px;
@@ -140,9 +140,9 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 15px;
+  gap: 30px;
   margin: 0; // overrides govuk-body's bottom margin
-  padding: 5px 0 0 22px;
+  padding: 5px 15px 0 22px;
 
   // display: flex would otherwise override the hidden attribute facet-search.js sets
   &[hidden] {
@@ -209,6 +209,8 @@
   background-color: $datagovuk-light-green;
   color: $datagovuk-dark-green;
   text-decoration: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 
   &:hover,
   &:focus,
