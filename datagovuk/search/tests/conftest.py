@@ -1,28 +1,8 @@
-import importlib
-
 import pytest
 from django.core.cache import cache
-from django.urls import clear_url_caches
 from opensearchpy import helpers
 
-import config.urls
 from datagovuk.search.opensearch import get_opensearch_client
-
-
-@pytest.fixture
-def set_search_v2_flag(settings):
-    original_flags = settings.FEATURE_FLAGS_ENABLED
-
-    def _set(enabled):
-        settings.FEATURE_FLAGS_ENABLED = ["search-v2"] if enabled else []
-        clear_url_caches()
-        importlib.reload(config.urls)
-
-    yield _set
-
-    settings.FEATURE_FLAGS_ENABLED = original_flags
-    clear_url_caches()
-    importlib.reload(config.urls)
 
 
 @pytest.fixture(autouse=True)
