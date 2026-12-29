@@ -40,7 +40,7 @@ services:
       - datagovuk
 
   zendesk-wiremock:
-    image: wiremock/wiremock:3.13.2
+    image: wiremock/wiremock:3.13.3-1
     container_name: zendesk-wiremock
     ports:
       - '8080:8080'
