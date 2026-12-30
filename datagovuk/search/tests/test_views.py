@@ -167,7 +167,13 @@ class TestSearchView:
         assert response.context_data["selected_filters"] == []
 
     @pytest.mark.parametrize("params", [{}, {"query": ""}, {"query": "   "}])
-    def test_get_without_query_matches_all(self, client, search_url, opensearch_documents, params):
+    def test_get_without_query_matches_all_datasets_but_no_collections(
+        self,
+        client,
+        search_url,
+        opensearch_documents,
+        params,
+    ):
         opensearch_documents(
             [
                 DatasetFactory(slug="anything"),
@@ -180,7 +186,8 @@ class TestSearchView:
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["anything"]
-        assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["any-collection"]
+        assert response.context_data["collection_search"].docs == []
+        assert response.context_data["collection_search"].total == 0
 
     def test_get_with_no_results(self, client, search_url, opensearch_documents):
         opensearch_documents([DatasetFactory(), CollectionFactory()])
@@ -277,29 +284,36 @@ class TestSearchView:
     def test_get_with_filters_filters_directory_and_collections(self, client, search_url, opensearch_documents):
         opensearch_documents(
             [
-                DatasetFactory(slug="transport", topic_slug="transport"),
-                DatasetFactory(slug="health", topic_slug="health"),
-                CollectionFactory(slug="transport-collection", topic_slug="transport"),
-                CollectionFactory(slug="health-collection", topic_slug="health"),
+                DatasetFactory(slug="transport", title="Rail transport", topic_slug="transport"),
+                DatasetFactory(slug="health", title="Rail health", topic_slug="health"),
+                CollectionFactory(slug="transport-collection", title="Rail transport", topic_slug="transport"),
+                CollectionFactory(slug="health-collection", title="Rail health", topic_slug="health"),
             ],
         )
 
-        response = client.get(search_url, {"topic": "transport"})
+        response = client.get(search_url, {"query": "rail", "topic": "transport"})
 
         assert response.status_code == HTTPStatus.OK
         assert response.context_data["search_made"] is True
         assert [doc.slug for doc in response.context_data["directory_search"].docs] == ["transport"]
         assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["transport-collection"]
 
+    def test_get_with_only_format_and_no_query_shows_no_collections(self, client, search_url, opensearch_documents):
+        opensearch_documents([CollectionFactory(slug="csv-collection", formats=["CSV"])])
+
+        response = client.get(search_url, {"format": "csv"})
+
+        assert response.context_data["collection_search"].docs == []
+
     def test_get_with_lowercase_facet_format_filters_collection_results(self, client, search_url, opensearch_documents):
         opensearch_documents(
             [
-                CollectionFactory(slug="csv-collection", formats=["CSV"]),
-                CollectionFactory(slug="pdf-collection", formats=["PDF"]),
+                CollectionFactory(slug="csv-collection", title="Rail CSV", formats=["CSV"]),
+                CollectionFactory(slug="pdf-collection", title="Rail PDF", formats=["PDF"]),
             ],
         )
 
-        response = client.get(search_url, {"query": "", "format": "csv"})
+        response = client.get(search_url, {"query": "rail", "format": "csv"})
 
         assert response.status_code == HTTPStatus.OK
         assert [doc.slug for doc in response.context_data["collection_search"].docs] == ["csv-collection"]
